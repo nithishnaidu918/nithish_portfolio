@@ -25,7 +25,8 @@
     "lessons": [
       "git/reading-a-repository",
       "git/branch-practice",
-      "git/history"
+      "git/history",
+      "git/collaboration"
     ]
   },
   {
@@ -34,17 +35,26 @@
     "lessons": [
       "machine-learning/baseline",
       "machine-learning/training-to-evaluation",
-      "machine-learning/optimization"
+      "machine-learning/optimization",
+      "machine-learning/supervised-models",
+      "machine-learning/unsupervised"
     ]
   },
   {
     "title": "Deep learning",
-    "description": "Follow image batches through fast.ai and token sequences through PyTorch.",
+    "description": "Learn neural networks and backpropagation, CNNs with fast.ai, and RNNs, LSTMs, GRUs and transformers for text with PyTorch.",
     "lessons": [
+      "deep-learning/foundations",
       "deep-learning/image-splits",
       "deep-learning/vision-training",
+      "deep-learning/cnn",
       "deep-learning/next-token",
-      "deep-learning/text-training"
+      "deep-learning/rnn",
+      "deep-learning/lstm",
+      "deep-learning/gru",
+      "deep-learning/attention",
+      "deep-learning/text-training",
+      "deep-learning/diagnosis"
     ]
   },
   {
@@ -69,7 +79,8 @@
     "lessons": [
       "prompt-engineering/designing-instructions",
       "prompt-engineering/extract-actions",
-      "prompt-engineering/evaluation"
+      "prompt-engineering/evaluation",
+      "prompt-engineering/context-design"
     ]
   },
   {
@@ -78,7 +89,8 @@
     "lessons": [
       "rag/from-documents-to-answers",
       "rag/transcript-retrieval",
-      "rag/retrieval-example"
+      "rag/retrieval-example",
+      "rag/index-design"
     ]
   },
   {
@@ -87,7 +99,8 @@
     "lessons": [
       "mcp/protocol-lifecycle",
       "mcp/first-tool",
-      "mcp/tool-contracts"
+      "mcp/tool-contracts",
+      "mcp/capability-design"
     ]
   },
   {
@@ -103,7 +116,8 @@
       "agents/hf_agents/ai-agent-07",
       "agents/hf_agents/ai-agent-08",
       "agents/hf_agents/ai-agent-09",
-      "agents/hf_agents/ai-agent-10"
+      "agents/hf_agents/ai-agent-10",
+      "agents/hf_agents/ai-agent-11"
     ]
   },
   {
@@ -114,7 +128,8 @@
       "agents/berkeley_advanced_llm_agents/02",
       "agents/berkeley_advanced_llm_agents/03",
       "agents/berkeley_advanced_llm_agents/04",
-      "agents/berkeley_advanced_llm_agents/05"
+      "agents/berkeley_advanced_llm_agents/05",
+      "agents/berkeley_advanced_llm_agents/06"
     ]
   },
   {
@@ -124,7 +139,8 @@
       "agents/stanford_self_improving_agents/01",
       "agents/stanford_self_improving_agents/02",
       "agents/stanford_self_improving_agents/03",
-      "agents/stanford_self_improving_agents/04"
+      "agents/stanford_self_improving_agents/04",
+      "agents/stanford_self_improving_agents/05"
     ]
   }
 ]

@@ -1,4 +1,4 @@
-﻿---
+---
 import Site from "../../layouts/Site.astro";
 import courses from "../../data/study-courses.json";
 import { getCollection } from "astro:content";
@@ -10,10 +10,10 @@ function lessonTitle(id: string) {
   return entry.data.title;
 }
 ---
-<Site title="Study vlogs">
+<Site title="Study blogs">
   <header class="intro">
     <p class="kicker">AI engineering</p>
-    <h1>Study vlogs</h1>
+    <h1>Study blogs</h1>
     <p>Start with Python or open a course to read its chapters in order.</p>
   </header>
   <div class="courses">
