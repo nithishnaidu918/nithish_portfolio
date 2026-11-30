@@ -1,0 +1,130 @@
+[
+  {
+    "title": "Python",
+    "description": "From variables and collections to a tested transcript pipeline.",
+    "lessons": [
+      "python/python-journey-01",
+      "python/python-journey-02",
+      "python/python-journey-03",
+      "python/data-pipeline"
+    ]
+  },
+  {
+    "title": "SQL",
+    "description": "Read, combine and aggregate relational data without losing the meaning of a row.",
+    "lessons": [
+      "sql/sql-journey-01",
+      "sql/sql-journey-02",
+      "sql/relational-design",
+      "sql/meeting-analytics"
+    ]
+  },
+  {
+    "title": "Git",
+    "description": "Follow a change from a working file through local history to a shared branch.",
+    "lessons": [
+      "git/reading-a-repository",
+      "git/branch-practice",
+      "git/history"
+    ]
+  },
+  {
+    "title": "Machine learning",
+    "description": "Learn how features, splits, model families, tuning and thresholds affect a prediction.",
+    "lessons": [
+      "machine-learning/baseline",
+      "machine-learning/training-to-evaluation",
+      "machine-learning/optimization"
+    ]
+  },
+  {
+    "title": "Deep learning",
+    "description": "Follow image batches through fast.ai and token sequences through PyTorch.",
+    "lessons": [
+      "deep-learning/image-splits",
+      "deep-learning/vision-training",
+      "deep-learning/next-token",
+      "deep-learning/text-training"
+    ]
+  },
+  {
+    "title": "Large language models (LLMs)",
+    "description": "Build up from tokenization and next-token prediction to transformers, post-training and inference.",
+    "lessons": [
+      "llm/llm-journey-01",
+      "llm/llm-journey-02",
+      "llm/llm-journey-03",
+      "llm/llm-journey-04",
+      "llm/llm-journey-05",
+      "llm/llm-journey-06",
+      "llm/llm-journey-07",
+      "llm/llm-journey-08",
+      "llm/llm-journey-09",
+      "llm/from-pretraining-to-serving"
+    ]
+  },
+  {
+    "title": "Prompt engineering",
+    "description": "Define output contracts, handle uncertainty and measure extraction errors.",
+    "lessons": [
+      "prompt-engineering/designing-instructions",
+      "prompt-engineering/extract-actions",
+      "prompt-engineering/evaluation"
+    ]
+  },
+  {
+    "title": "Retrieval-augmented generation (RAG)",
+    "description": "Follow source documents through indexing, ranking and evidence-grounded generation.",
+    "lessons": [
+      "rag/from-documents-to-answers",
+      "rag/transcript-retrieval",
+      "rag/retrieval-example"
+    ]
+  },
+  {
+    "title": "Model Context Protocol (MCP)",
+    "description": "Understand discovery, tool contracts, responses and the lifetime of a connection.",
+    "lessons": [
+      "mcp/protocol-lifecycle",
+      "mcp/first-tool",
+      "mcp/tool-contracts"
+    ]
+  },
+  {
+    "title": "Hugging Face AI Agents",
+    "description": "Learn agent loops, frameworks, retrieval, function calling and evaluation.",
+    "lessons": [
+      "agents/hf_agents/ai-agent-01",
+      "agents/hf_agents/ai-agent-02",
+      "agents/hf_agents/ai-agent-03",
+      "agents/hf_agents/ai-agent-04",
+      "agents/hf_agents/ai-agent-05",
+      "agents/hf_agents/ai-agent-06",
+      "agents/hf_agents/ai-agent-07",
+      "agents/hf_agents/ai-agent-08",
+      "agents/hf_agents/ai-agent-09",
+      "agents/hf_agents/ai-agent-10"
+    ]
+  },
+  {
+    "title": "Berkeley Advanced LLM Agents",
+    "description": "Study inference-time reasoning, planning, model training, multimodal agents and verification.",
+    "lessons": [
+      "agents/berkeley_advanced_llm_agents/01",
+      "agents/berkeley_advanced_llm_agents/02",
+      "agents/berkeley_advanced_llm_agents/03",
+      "agents/berkeley_advanced_llm_agents/04",
+      "agents/berkeley_advanced_llm_agents/05"
+    ]
+  },
+  {
+    "title": "Stanford CS329A: Self-Improving AI Agents",
+    "description": "Understand how feedback, search, memory and training change agent behavior.",
+    "lessons": [
+      "agents/stanford_self_improving_agents/01",
+      "agents/stanford_self_improving_agents/02",
+      "agents/stanford_self_improving_agents/03",
+      "agents/stanford_self_improving_agents/04"
+    ]
+  }
+]

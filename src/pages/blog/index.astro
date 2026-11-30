@@ -1,153 +1,34 @@
+﻿---
+import Site from "../../layouts/Site.astro";
+import courses from "../../data/study-courses.json";
+import { getCollection } from "astro:content";
+
+const entries = new Map((await getCollection("blog")).map(post => [post.id, post]));
+function lessonTitle(id: string) {
+  const entry = entries.get(id);
+  if (!entry) throw new Error(`Missing course lesson: ${id}`);
+  return entry.data.title;
+}
 ---
-const categories = [
-  {
-    name: "SQL",
-    description: "SQL fundamentals, practice problems, and database concepts.",
-    href: "/blog/sql/",
-  },
-  {
-    name: "Python",
-    description: "Python programming, problem solving, and practical development.",
-    href: "/blog/python/",
-  },
-  {
-    name: "LLM",
-    description: "Large Language Models, Transformers, attention, and modern LLM systems.",
-    href: "/blog/llm/",
-  },
-  {
-    name: "AI Agents",
-    description: "Agent courses, tools, workflows, and agentic systems.",
-    href: "/blog/agents/",
-  },
-];
----
-
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
-    <title>Learning | Nithish</title>
-    <meta
-      name="description"
-      content="Nithish's learning journey in AI Engineering."
-    />
-  </head>
-
-  <body>
-    <main>
-      <a href="/">&larr; Home</a>
-
-      <header>
-        <p>KNOWLEDGE BASE</p>
-        <h1>My Learning Journey</h1>
-        <p>
-          Documenting my journey from Python and SQL to Deep Learning, GenAI,
-          and Agentic AI.
-        </p>
-      </header>
-
-      <section>
-        {
-          categories.map((category) => (
-            <a class="card" href={category.href}>
-              <div>
-                <h2>{category.name}</h2>
-                <p>{category.description}</p>
-              </div>
-
-              <strong>Explore &rarr;</strong>
-            </a>
-          ))
-        }
-      </section>
-    </main>
-  </body>
-</html>
-
+<Site title="Study vlogs">
+  <header class="intro">
+    <p class="kicker">AI engineering</p>
+    <h1>Study vlogs</h1>
+    <p>Start with Python or open a course to read its chapters in order.</p>
+  </header>
+  <div class="courses">
+    {courses.map(course => (
+      <details class="card">
+        <summary><strong>{course.title}</strong> <small>{course.lessons.length} chapters</small></summary>
+        <p>{course.description}</p>
+        <ol>{course.lessons.map(id => <li><a class="text-link" href={`/blog/${id}/`}>{lessonTitle(id)}</a></li>)}</ol>
+      </details>
+    ))}
+  </div>
+</Site>
 <style>
-  body {
-    margin: 0;
-    background: #0a0a0a;
-    color: #f5f5f5;
-    font-family: system-ui, sans-serif;
-  }
-
-  main {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 40px 20px;
-  }
-
-  a {
-    color: #aaa;
-    text-decoration: none;
-  }
-
-  header {
-    margin: 70px 0 50px;
-  }
-
-  header p:first-child {
-    color: #888;
-    letter-spacing: 3px;
-    font-size: 13px;
-  }
-
-  h1 {
-    font-size: 56px;
-    margin: 10px 0;
-  }
-
-  header p:last-child {
-    color: #999;
-    max-width: 700px;
-    font-size: 18px;
-    line-height: 1.6;
-  }
-
-  section {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-  }
-
-  .card {
-    padding: 30px;
-    border: 1px solid #252525;
-    border-radius: 16px;
-    background: #111;
-    transition: transform 0.2s, border-color 0.2s;
-  }
-
-  .card:hover {
-    transform: translateY(-3px);
-    border-color: #555;
-  }
-
-  h2 {
-    color: white;
-    margin-top: 0;
-  }
-
-  .card p {
-    color: #999;
-    line-height: 1.6;
-  }
-
-  strong {
-    display: inline-block;
-    margin-top: 15px;
-    color: white;
-  }
-
-  @media (max-width: 700px) {
-    section {
-      grid-template-columns: 1fr;
-    }
-
-    h1 {
-      font-size: 40px;
-    }
-  }
+  .courses { display: grid; gap: .75rem; }
+  summary { cursor: pointer; font-size: 1.25rem; }
+  summary small { margin-left: .5rem; font-size: .85rem; color: var(--muted); }
+  li { padding-block: .3rem; }
 </style>
