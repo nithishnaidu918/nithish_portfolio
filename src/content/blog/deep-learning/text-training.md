@@ -13,7 +13,25 @@ A recurrent network carries a hidden state across positions. In a transformer, a
 ## One update in PyTorch
 
 ```python
+import torch
+from torch import nn
 import torch.nn.functional as F
+
+class TokenModel(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.words = nn.Embedding(10, 8, padding_idx=0)
+        self.rnn = nn.GRU(8, 12, batch_first=True)
+        self.head = nn.Linear(12, 10)
+
+    def forward(self, ids):
+        states, _ = self.rnn(self.words(ids))
+        return self.head(states)
+
+model = TokenModel()
+optimizer = torch.optim.Adam(model.parameters(), lr=0.01)
+pad_id = 0
+batch = torch.tensor([[2, 4, 5, 7], [2, 3, 7, 0]])
 
 inputs = batch[:, :-1]
 targets = batch[:, 1:]

@@ -23,3 +23,14 @@ For a continuous duration, the network can output one number and minimize mean s
 ## What backpropagation stores
 
 The forward pass records intermediate values. The chain rule carries the loss gradient backwards through those operations. The optimizer then uses gradients to change parameters. Backpropagation computes the direction of change; the optimizer determines the step. A batch averages evidence from several examples, an epoch passes through the training set once, and validation estimates how the learned rule behaves on held-out inputs.
+
+## Checking the scalar update in code
+
+```python
+x, target = 2.0, 3.0
+w, b = 0.5, 1.0
+residual = w*x + b - target
+dw, db = 2*residual*x, 2*residual
+w, b = w - 0.1*dw, b - 0.1*db
+assert abs(w*x + b - target) < 1e-12
+```

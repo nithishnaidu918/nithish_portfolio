@@ -23,13 +23,12 @@ The learner from the image training chapter provides these inspection tools:
 ```python
 from fastai.vision.all import ClassificationInterpretation
 
-images, labels = learner.dls.valid.one_batch()
-scores = learner.get_preds(dl=[(images, labels)])[0]
+scores, labels = learner.get_preds()
 interpretation = ClassificationInterpretation.from_learner(learner)
 interpretation.plot_confusion_matrix()
 ```
 
-For 16 validation images and four classes, scores has shape [16, 4]. The column order follows the vocabulary in learner.dls.vocab. A confusion matrix counts true classes by predicted class. If two signs repeatedly swap, compare their validation images at the size the network actually sees. A crop can erase a thumb position even when the original image clearly contains it.
+For a validation set of 16 images and four classes, scores has shape [16, 4]. The column order follows the vocabulary in learner.dls.vocab. A confusion matrix counts true classes by predicted class. If two signs repeatedly swap, compare their validation images at the size the network actually sees. A crop can erase a thumb position even when the original image clearly contains it.
 
 ## Classification, localization and segmentation
 

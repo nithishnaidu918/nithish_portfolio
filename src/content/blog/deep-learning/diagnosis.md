@@ -23,3 +23,15 @@ For a text classifier that excels only on short messages, inspect truncation, pa
 ## Reproduce the prediction
 
 A usable checkpoint pairs parameters with architecture, preprocessing, label order and version identifiers. fast.ai export can package inference transforms and vocabulary with the learner. A PyTorch state dictionary stores parameter tensors; inference code must recreate the matching model and tokenization. Compare predictions on fixed inputs before and after export. A changed class-index mapping can produce polished but completely wrong labels even when the weights load successfully.
+
+## Finding a hidden group failure
+
+```python
+import torch
+truth = torch.tensor([0, 1, 0, 1, 0, 1])
+pred = torch.tensor([0, 1, 0, 1, 1, 0])
+group = torch.tensor([0, 0, 0, 0, 1, 1])
+per_group = [(pred[group == g] == truth[group == g]).float().mean().item()
+             for g in group.unique()]
+assert per_group == [1.0, 0.0]
+```
