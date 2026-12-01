@@ -20,76 +20,6 @@
     ]
   },
   {
-    "title": "Git",
-    "description": "Follow a change from a working file through local history to a shared branch.",
-    "lessons": [
-      "git/reading-a-repository",
-      "git/branch-practice",
-      "git/history",
-      "git/collaboration"
-    ]
-  },
-  {
-    "title": "Machine learning",
-    "description": "Learn how features, splits, model families, tuning and thresholds affect a prediction.",
-    "lessons": [
-      "machine-learning/baseline",
-      "machine-learning/training-to-evaluation",
-      "machine-learning/optimization",
-      "machine-learning/supervised-models",
-      "machine-learning/unsupervised"
-    ]
-  },
-  {
-    "title": "Deep learning",
-    "description": "From manual backpropagation to trained systems: fast.ai vision, PyTorch text, generative models, graph and sequence learning, evaluation and deployment.",
-    "lessons": [
-      "deep-learning/foundations",
-      "deep-learning/tensor-calculus",
-      "deep-learning/mlp-from-scratch",
-      "deep-learning/objectives",
-      "deep-learning/optimizers",
-      "deep-learning/regularization",
-      "deep-learning/image-splits",
-      "deep-learning/vision-lab",
-      "deep-learning/vision-training",
-      "deep-learning/cnn",
-      "deep-learning/vision-architectures",
-      "deep-learning/dense-vision",
-      "deep-learning/detection-lab",
-      "deep-learning/video",
-      "deep-learning/self-supervised-vision",
-      "deep-learning/next-token",
-      "deep-learning/rnn",
-      "deep-learning/lstm",
-      "deep-learning/gru",
-      "deep-learning/text-training",
-      "deep-learning/sequence-transduction",
-      "deep-learning/attention-inside",
-      "deep-learning/attention",
-      "deep-learning/text-model-lab",
-      "deep-learning/masked-language",
-      "deep-learning/representation-learning",
-      "deep-learning/adaptation",
-      "deep-learning/latent-models",
-      "deep-learning/probability-models",
-      "deep-learning/adversarial",
-      "deep-learning/diffusion",
-      "deep-learning/image-denoising",
-      "deep-learning/graphs",
-      "deep-learning/temporal",
-      "deep-learning/audio",
-      "deep-learning/multimodal",
-      "deep-learning/rl",
-      "deep-learning/training-systems",
-      "deep-learning/compression",
-      "deep-learning/uncertainty",
-      "deep-learning/diagnosis",
-      "deep-learning/serving",
-      "deep-learning/paper-evaluation"
-    ]
-  },
-  {
     "title": "Large language models (LLMs)",
     "description": "Build up from tokenization and next-token prediction to transformers, post-training and inference.",
     "lessons": [
@@ -103,36 +33,6 @@
       "llm/llm-journey-08",
       "llm/llm-journey-09",
       "llm/from-pretraining-to-serving"
-    ]
-  },
-  {
-    "title": "Prompt engineering",
-    "description": "Define output contracts, handle uncertainty and measure extraction errors.",
-    "lessons": [
-      "prompt-engineering/designing-instructions",
-      "prompt-engineering/extract-actions",
-      "prompt-engineering/evaluation",
-      "prompt-engineering/context-design"
-    ]
-  },
-  {
-    "title": "Retrieval-augmented generation (RAG)",
-    "description": "Follow source documents through indexing, ranking and evidence-grounded generation.",
-    "lessons": [
-      "rag/from-documents-to-answers",
-      "rag/transcript-retrieval",
-      "rag/retrieval-example",
-      "rag/index-design"
-    ]
-  },
-  {
-    "title": "Model Context Protocol (MCP)",
-    "description": "Understand discovery, tool contracts, responses and the lifetime of a connection.",
-    "lessons": [
-      "mcp/protocol-lifecycle",
-      "mcp/first-tool",
-      "mcp/tool-contracts",
-      "mcp/capability-design"
     ]
   },
   {
