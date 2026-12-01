@@ -65,6 +65,13 @@
     ]
   },
   {
+    "title": "Berkeley Agentic AI",
+    "description": "Learning notes from the Berkeley Agentic AI course.",
+    "lessons": [
+      "agents/berkeley_agentic_ai/01"
+    ]
+  },
+  {
     "title": "Stanford CS329A: Self-Improving AI Agents",
     "description": "Understand how feedback, search, memory and training change agent behavior.",
     "lessons": [

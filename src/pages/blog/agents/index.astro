@@ -1,49 +1,39 @@
 ---
 import Site from "../../../layouts/Site.astro";
-const courses = [
-  {
-    name: "Hugging Face Agents",
-    description: "Agent fundamentals, tools, workflows, and agentic systems.",
-    href: "/blog/agents/hf_agents/",
-  },
-  {
-    name: "Berkeley Advanced LLM Agents",
-    description: "Advanced patterns for building capable LLM-based agents.",
-    href: "/blog/agents/berkeley_advanced_llm_agents/",
-  },
-  {
-    name: "Berkeley Agentic AI",
-    description: "Learning notes on agentic AI systems and applications.",
-    href: "/blog/agents/berkeley_agentic_ai/",
-  },
-  {
-    name: "Stanford Self-Improving Agents",
-    description: "Learning notes on agents that improve through feedback and experience.",
-    href: "/blog/agents/stanford_self_improving_agents/",
-  },
-];
+import studyCourses from "../../../data/study-courses.json";
+
+const courses = studyCourses.flatMap((course) => {
+  const [category, folder] = course.lessons[0]?.split("/") ?? [];
+
+  if (category !== "agents" || !folder) {
+    return [];
+  }
+
+  return [{
+    ...course,
+    href: `/blog/agents/${folder}/`,
+  }];
+});
 ---
 <Site title="AI Agents">
   <div class="journal">
-<a href="/blog/">&larr; Back to Blog</a>
+    <a href="/blog/">&larr; Back to Blog</a>
 
-      <h1>AI Agents</h1>
+    <h1>AI Agents</h1>
 
-      <p>
-        Courses and learning notes covering agent frameworks, agentic systems,
-        and self-improving agents.
-      </p>
+    <p>
+      Courses and learning notes covering agent frameworks, agentic systems,
+      and self-improving agents.
+    </p>
 
-      <section>
-        {
-          courses.map((course) => (
-            <a href={course.href} class="course">
-              <h2>{course.name}</h2>
-              <p>{course.description}</p>
-              <strong>Explore &rarr;</strong>
-            </a>
-          ))
-        }
-      </section>
+    <section>
+      {courses.map((course) => (
+        <a href={course.href} class="course">
+          <h2>{course.title}</h2>
+          <p>{course.description}</p>
+          <strong>Explore &rarr;</strong>
+        </a>
+      ))}
+    </section>
   </div>
 </Site>
