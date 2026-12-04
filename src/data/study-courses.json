@@ -20,6 +20,31 @@
     ]
   },
   {
+    "title": "Machine Learning",
+    "description": "Build a foundation in model evaluation, supervised and unsupervised learning, forecasting, and production ML systems.",
+    "lessons": [
+      "machine_learning/ml-01",
+      "machine_learning/ml-02",
+      "machine_learning/ml-03",
+      "machine_learning/ml-04",
+      "machine_learning/ml-05",
+      "machine_learning/ml-06"
+    ]
+  },
+  {
+    "title": "Deep Learning",
+    "description": "Build neural networks for text and images, explore transformers and language models, and deploy trained models.",
+    "lessons": [
+      "deep_learning/dl-01",
+      "deep_learning/dl-02",
+      "deep_learning/dl-03",
+      "deep_learning/dl-04",
+      "deep_learning/dl-05",
+      "deep_learning/dl-06",
+      "deep_learning/dl-07"
+    ]
+  },
+  {
     "title": "Large language models (LLMs)",
     "description": "Build up from tokenization and next-token prediction to transformers, post-training and inference.",
     "lessons": [

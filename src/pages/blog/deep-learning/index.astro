@@ -1,0 +1,38 @@
+---
+import Site from "../../../layouts/Site.astro";
+import { getCollection } from "astro:content";
+
+const posts = (await getCollection("blog"))
+  .filter((post) => post.id.startsWith("deep_learning/"))
+  .sort((a, b) => a.id.localeCompare(b.id));
+---
+<Site title="Deep Learning">
+  <div class="journal">
+    <a href="/blog/">&larr; All Learning</a>
+
+    <header>
+      <p>LEARNING JOURNEY</p>
+      <h1>Deep Learning</h1>
+      <p>
+        My journey through neural networks, language and vision models, and
+        deploying deep learning systems.
+      </p>
+    </header>
+
+    <section>
+      {
+        posts.map((post) => (
+          <a class="card" href={`/blog/${post.id}/`}>
+            <div>
+              <span>{post.data.category}</span>
+              <h2>{post.data.title}</h2>
+              <p>{post.data.description}</p>
+            </div>
+
+            <strong>Read &rarr;</strong>
+          </a>
+        ))
+      }
+    </section>
+  </div>
+</Site>
