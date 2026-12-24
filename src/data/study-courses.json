@@ -20,6 +20,26 @@
     ]
   },
   {
+    "title": "Retrieval-Augmented Generation (RAG)",
+    "description": "Learn RAG fundamentals, knowledge-base construction, advanced retrieval, and production deployment.",
+    "lessons": [
+      "RAG/rag-01",
+      "RAG/rag-02",
+      "RAG/rag-03",
+      "RAG/rag-04"
+    ]
+  },
+  {
+    "title": "Model Context Protocol (MCP)",
+    "description": "Learn MCP fundamentals, server and client development, agent integrations, and production workflows.",
+    "lessons": [
+      "MCP/mcp-01",
+      "MCP/mcp-02",
+      "MCP/mcp-03",
+      "MCP/mcp-04"
+    ]
+  },
+  {
     "title": "Machine Learning",
     "description": "Build a foundation in model evaluation, supervised and unsupervised learning, forecasting, and production ML systems.",
     "lessons": [
