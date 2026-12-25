@@ -9,23 +9,22 @@ const path = Astro.url.pathname;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#090f16" />
+    <link rel="icon" href="/favicon.ico" />
     <title>{title} | Nithish Ch</title>
   </head>
   <body>
     <a href="#main" class="skip-link">Skip to content</a>
     <header class="shell site-header">
-      <a class="wordmark" href="/"> <span class="mark" aria-hidden="true">N</span> Nithish Ch</a>
+      <a class="wordmark" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Nithish Ch</a>
       <nav aria-label="Main navigation">
         <a href="/#projects">Projects</a>
-        <a href="/blog/" aria-current={path.startsWith("/blog") ? "page" : undefined}>Study Blogs</a>
-        <a href="/Nithish-Resume.pdf">Resume (PDF)</a>
+        <a href="/blog/" aria-current={path.startsWith("/blog") ? "page" : undefined}>Study blogs</a>
+        <a href="/#contact">Contact</a>
+        <a class="resume-link" href="/Nithish-Resume.pdf" aria-label="Read résumé (PDF)">Résumé <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
     <main id="main" class="shell"><slot /></main>
-    <footer class="shell site-footer">
-      <span>Nithish Ch · AI Engineering</span>
-      <a href="https://github.com/nithishnaidu918">GitHub ↗</a>
-    </footer>
+    <footer class="shell site-footer"><a class="wordmark" href="/">Nithish Ch</a><a href="https://github.com/nithishnaidu918">GitHub ↗</a></footer>
   </body>
 </html>
