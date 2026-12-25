@@ -6,7 +6,7 @@ const projects = [
   { name: "LLM with RAG", kind: "Language models", art: "retrieval", tone: "mint",
     description: "A PyTorch language model that retrieves document passages to ground its answers.",
     repo: "LLM-with-RAG", tags: ["PyTorch", "RAG"] },
-  { name: "Evo", kind: "Multi-agent systems", art: "agents", tone: "violet",
+  { name: "Self-Improving Multi-Agent Intelligence System", kind: "Multi-agent systems", art: "agents", tone: "violet",
     description: "A self-improving multi-agent system that uses evaluation feedback and memory to refine its workflow.",
     repo: "Self-Improving-Multi-Agent-Intelligence-System", tags: ["Agent memory", "Evaluation"] },
   { name: "ConnectVee", kind: "Computer vision", art: "signal", tone: "blue",
@@ -15,7 +15,7 @@ const projects = [
 ];
 const toolkit = [
   { group: "Models & data", skills: ["Python", "SQL", "Machine Learning", "Deep Learning", "PyTorch"] },
-  { group: "Language & agents", skills: ["Generative AI", "LLMs", "RAG", "LangChain", "LangGraph", "Agentic AI"] },
+  { group: "Language & agents", skills: ["Generative AI", "LLMs", "RAG", "Prompt Engineering", "LangChain", "LangGraph", "MCP", "Agentic AI"] },
   { group: "Engineering", skills: ["FastAPI", "Docker", "MLOps"] },
 ];
 ---
@@ -32,7 +32,7 @@ const toolkit = [
     <NeuralFigure />
   </section>
   <section id="projects" class="work" aria-labelledby="work-title">
-    <div class="section-head"><h2 id="work-title">Selected projects<span>.</span></h2><a class="quiet-link" href="https://github.com/nithishnaidu918">GitHub profile ↗</a></div>
+    <div class="section-head"><h2 id="work-title">Projects<span>.</span></h2><a class="quiet-link" href="https://github.com/nithishnaidu918">GitHub profile ↗</a></div>
     <div class="project-grid">
       {projects.map(project => (
         <a class:list={["project",project.tone]} href={`https://github.com/nithishnaidu918/${project.repo}`}>
