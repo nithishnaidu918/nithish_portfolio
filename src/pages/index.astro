@@ -14,32 +14,35 @@ const projects = [
     repo: "ConnectVee", tags: ["Computer vision", "Speech / NLP"] },
 ];
 const toolkit = [
-  { group: "Models & data", skills: ["Python", "SQL", "Machine Learning", "Deep Learning", "PyTorch"] },
-  { group: "Language & agents", skills: ["Generative AI", "LLMs", "RAG", "Prompt Engineering", "LangChain", "LangGraph", "MCP", "Agentic AI"] },
-  { group: "Engineering", skills: ["FastAPI", "Docker", "MLOps"] },
+  { group: "Models & data", tone: "mint", skills: ["Python", "SQL", "Machine Learning", "Deep Learning", "PyTorch"] },
+  { group: "Language & agents", tone: "violet", skills: ["Generative AI", "LLMs", "RAG", "Prompt Engineering", "LangChain", "LangGraph", "MCP", "Agentic AI"] },
+  { group: "Engineering", tone: "blue", skills: ["FastAPI", "Docker", "MLOps"] },
 ];
 ---
 <Site title="AI Engineer">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
-      <h1 id="hero-title">Nithish Ch<span class="period">.</span><em>AI Engineer</em></h1>
+      <h1 id="hero-title"><span class="hero-name">Nithish Ch<span class="period">.</span></span><em>AI Engineer</em></h1>
       <p>I build language models, retrieval systems and AI agents, and study how they perform on real tasks.</p>
       <div class="actions">
-        <a class="button primary" href="#projects">Explore projects <span aria-hidden="true">↓</span></a>
-        <a class="button secondary" href="/blog/">Study blogs <span aria-hidden="true">→</span></a>
+        <a class="button primary" href="#projects">Explore projects <span aria-hidden="true">&darr;</span></a>
+        <a class="button secondary" href="/blog/">Study blogs <span aria-hidden="true">&nearr;</span></a>
       </div>
     </div>
     <NeuralFigure />
   </section>
   <section id="projects" class="work" aria-labelledby="work-title">
-    <div class="section-head"><h2 id="work-title">Projects<span>.</span></h2><a class="quiet-link" href="https://github.com/nithishnaidu918">GitHub profile ↗</a></div>
+    <div class="section-head">
+      <h2 id="work-title">Projects<span>.</span></h2>
+      <a class="quiet-link" href="https://github.com/nithishnaidu918">GitHub profile <span aria-hidden="true">&nearr;</span></a>
+    </div>
     <div class="project-grid">
       {projects.map(project => (
-        <a class:list={["project",project.tone]} href={`https://github.com/nithishnaidu918/${project.repo}`}>
-          <div class="project-art"><img src={`/art/${project.art}.webp`} width="840" height="340" alt="" loading="lazy" /></div>
+        <a class:list={["project",project.tone]} href={"https://github.com/nithishnaidu918/" + project.repo} data-tilt>
+          <div class="project-art"><img src={"/art/" + project.art + ".webp"} width="840" height="340" alt="" loading="lazy" /></div>
           <div class="project-copy">
             <p class="discipline">{project.kind}</p>
-            <h3>{project.name}<span aria-hidden="true">↗</span></h3>
+            <h3>{project.name}<span class="project-arrow" aria-hidden="true">&nearr;</span></h3>
             <p class="summary">{project.description}</p>
             <div class="pills">{project.tags.map(tag => <span>{tag}</span>)}</div>
           </div>
@@ -47,16 +50,42 @@ const toolkit = [
       ))}
     </div>
   </section>
-  <section id="skills" class="block">
-    <div class="section-head"><h2>My toolkit<span>.</span></h2></div>
-    <div class="tool-grid">{toolkit.map(item => <div><h3>{item.group}</h3><div class="pills">{item.skills.map(skill => <span>{skill}</span>)}</div></div>)}</div>
+  <section id="skills" class="block" aria-labelledby="skills-title">
+    <div class="section-head"><h2 id="skills-title">My toolkit<span>.</span></h2></div>
+    <div class="tool-grid">{toolkit.map(item => <div class:list={["tool-card", item.tone]}><h3>{item.group}</h3><div class="pills">{item.skills.map(skill => <span>{skill}</span>)}</div></div>)}</div>
   </section>
-  <section id="contact" class="block contact">
-    <h2>Get in touch<span>.</span></h2>
+  <section class="study-panel block" aria-labelledby="study-title">
+    <div>
+      <h2 id="study-title">Study blogs<span>.</span></h2>
+      <p>Explore my notes on AI engineering, from programming foundations to deep learning, language models and agentic systems.</p>
+    </div>
+    <a class="button secondary" href="/blog/">Browse courses <span aria-hidden="true">&nearr;</span></a>
+  </section>
+  <section id="contact" class="block contact" aria-labelledby="contact-title">
+    <div><h2 id="contact-title">Get in touch<span>.</span></h2><a class="contact-resume" href="/Nithish-Resume.pdf">View resume (PDF) <span aria-hidden="true">&nearr;</span></a></div>
     <div class="contact-links">
-      <a href="mailto:chodagirinithish@gmail.com">chodagirinithish@gmail.com ↗</a>
-      <a href="https://www.linkedin.com/in/nithish-naidu-81136735b">LinkedIn ↗</a>
+      <a href="mailto:chodagirinithish@gmail.com">chodagirinithish@gmail.com <span aria-hidden="true">&nearr;</span></a>
+      <a href="https://www.linkedin.com/in/nithish-naidu-81136735b">LinkedIn <span aria-hidden="true">&nearr;</span></a>
       <a href="tel:+919618052975">+91 96180 52975</a>
     </div>
   </section>
 </Site>
+
+<script>
+  const motion = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+  for (const card of document.querySelectorAll<HTMLElement>("[data-tilt]")) {
+    card.addEventListener("pointermove", event => {
+      if (!motion.matches) return;
+      const bounds = card.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+      const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+      card.style.setProperty("--rx", String((0.5 - y) * 8) + "deg");
+      card.style.setProperty("--ry", String((x - 0.5) * 10) + "deg");
+      card.style.setProperty("--px", String(x * 100) + "%");
+      card.style.setProperty("--py", String(y * 100) + "%");
+    });
+    card.addEventListener("pointerleave", () => {
+      for (const prop of ["--rx", "--ry", "--px", "--py"]) card.style.removeProperty(prop);
+    });
+  }
+</script>

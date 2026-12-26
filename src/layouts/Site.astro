@@ -9,7 +9,7 @@ const path = Astro.url.pathname;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#090f16" />
+    <meta name="theme-color" content="#080b1e" />
     <link rel="icon" href="/favicon.ico" />
     <title>{title} | Nithish Ch</title>
   </head>
@@ -19,11 +19,12 @@ const path = Astro.url.pathname;
       <a class="wordmark" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Nithish Ch</a>
       <nav aria-label="Main navigation">
         <a href="/#projects">Projects</a>
+        <a href="/#skills">Skills</a>
         <a href="/blog/" aria-current={path.startsWith("/blog") ? "page" : undefined}>Study blogs</a>
-        <a class="resume-link" href="/Nithish-Resume.pdf" aria-label="Read résumé (PDF)">Résumé <span aria-hidden="true">↗</span></a>
+        <a class="resume-link" href="/Nithish-Resume.pdf" aria-label="Read resume (PDF)">Resume <span aria-hidden="true">&nearr;</span></a>
       </nav>
     </header>
     <main id="main" class="shell"><slot /></main>
-    <footer class="shell site-footer"><a class="wordmark" href="/">Nithish Ch</a><a href="https://github.com/nithishnaidu918">GitHub ↗</a></footer>
+    <footer class="shell site-footer"><a class="wordmark" href="/">Nithish Ch</a><div><a href="https://github.com/nithishnaidu918">GitHub &nearr;</a><a href="https://www.linkedin.com/in/nithish-naidu-81136735b">LinkedIn &nearr;</a></div></footer>
   </body>
 </html>
