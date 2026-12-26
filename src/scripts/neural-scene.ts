@@ -40,17 +40,17 @@ const fragmentSource = `
     float rim = pow(1.-max(dot(n,view),0.),2.1);
     float shine = pow(max(dot(n,normalize(light+view)),0.),26.);
     float colorMix = .5+.5*sin(18.8496*vUv.x + 1.1*sin(6.283*vUv.y));
-    vec3 cyan = vec3(.048,.62,1.);
-    vec3 violet = vec3(.58,.20,1.);
-    vec3 pink = vec3(1.,.27,.66);
-    vec3 base = mix(cyan,violet,smoothstep(.13,.87,colorMix));
-    base = mix(base,pink,smoothstep(.82,1.,colorMix)*.35);
+    vec3 blue = vec3(.035,.41,1.);
+    vec3 turquoise = vec3(.015,.86,.78);
+    vec3 emerald = vec3(.08,1.,.46);
+    vec3 base = mix(blue,turquoise,smoothstep(.08,.83,colorMix));
+    base = mix(base,emerald,smoothstep(.45,1.,colorMix)*.78);
     float strand = pow(.5+.5*cos(vUv.y*6.283185*24.),9.);
     float seam = pow(.5+.5*cos(vUv.x*6.283185*90.),12.);
     vec3 col = base*(.22+.87*diffuse+.28*max(dot(n,rimLight),0.));
     col += base*(.45*rim+.43*strand+.13*seam);
-    col += vec3(.78,.91,1.)*shine*.86;
-    col += vec3(.35,.56,1.)*rim*.33;
+    col += vec3(.74,1.,.94)*shine*.86;
+    col += vec3(.12,.75,1.)*rim*.29;
     gl_FragColor = vec4(col,1.);
   }
 `;
@@ -97,9 +97,6 @@ function makeMesh() {
 export function mountNeuralScene(figure: HTMLElement) {
   const canvas = figure.querySelector("canvas")!;
   const poster = figure.querySelector<HTMLImageElement>(".model-fallback")!;
-  const caption = figure.querySelector("figcaption")!;
-  const pause = figure.querySelector<HTMLButtonElement>("[data-pause]")!;
-  const reset = figure.querySelector<HTMLButtonElement>("[data-reset]")!;
   const gl = canvas.getContext("webgl", {alpha:true, antialias:true});
   if (!gl) return;
   const vertex = compile(gl,gl.VERTEX_SHADER,vertexSource);
@@ -126,11 +123,9 @@ export function mountNeuralScene(figure: HTMLElement) {
   gl.enable(gl.DEPTH_TEST);
   gl.clearDepth(1);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let yaw = -.15, pitch = .38, paused = reducedMotion.matches;
-  let visible = true, frame = 0, last = 0, dragging = false;
-  let previousX = 0, previousY = 0, unavailable = false;
+  let yaw = -.15, pitch = .38;
+  let visible = true, frame = 0, last = 0, unavailable = false;
   canvas.hidden = false;
-  caption.hidden = false;
   poster.hidden = true;
 
   function draw() {
@@ -150,52 +145,28 @@ export function mountNeuralScene(figure: HTMLElement) {
   }
   function animate(now: number) {
     frame = 0;
-    if (!visible || document.hidden || paused || unavailable) { last = 0; return; }
-    if (last && !dragging) yaw += Math.min(now-last,50)*.00030;
+    if (!visible || document.hidden || reducedMotion.matches || unavailable) { last = 0; return; }
+    if (last) {
+      yaw = (yaw + Math.min(now-last,50)*.00044) % (Math.PI*2);
+      pitch = .38 + Math.sin(yaw)*.16;
+    }
     last = now;
     draw();
     frame = requestAnimationFrame(animate);
   }
   function sync() {
-    pause.textContent = paused ? "Play rotation" : "Pause rotation";
     if (frame) cancelAnimationFrame(frame);
     frame = 0; last = 0;
     draw();
-    if (!paused && visible && !document.hidden && !unavailable) frame = requestAnimationFrame(animate);
+    if (!reducedMotion.matches && visible && !document.hidden && !unavailable) frame = requestAnimationFrame(animate);
   }
-  pause.addEventListener("click",() => { paused = !paused; sync(); });
-  reset.addEventListener("click",() => { yaw = -.15; pitch = .38; draw(); });
-  canvas.addEventListener("pointerdown",e => {
-    if (e.button !== 0) return;
-    dragging = true; previousX = e.clientX; previousY = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener("pointermove",e => {
-    if (!dragging) return;
-    yaw += (e.clientX-previousX)*.012;
-    pitch = Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-previousY)*.012));
-    previousX = e.clientX; previousY = e.clientY;
-    draw();
-  });
-  canvas.addEventListener("lostpointercapture",() => { dragging = false; });
-  canvas.addEventListener("keydown",e => {
-    switch (e.key) {
-      case "ArrowLeft": yaw -= .15; break;
-      case "ArrowRight": yaw += .15; break;
-      case "ArrowUp": pitch = Math.max(-1.4,pitch-.15); break;
-      case "ArrowDown": pitch = Math.min(1.4,pitch+.15); break;
-      case "Home": yaw = -.15; pitch = .38; break;
-      default: return;
-    }
-    e.preventDefault(); draw();
-  });
-  reducedMotion.addEventListener("change",e => { paused = e.matches; sync(); });
+  reducedMotion.addEventListener("change",sync);
   document.addEventListener("visibilitychange",sync);
   new ResizeObserver(draw).observe(figure);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(figure);
   canvas.addEventListener("webglcontextlost",() => {
     unavailable = true; sync();
-    canvas.hidden = true; caption.hidden = true; poster.hidden = false;
+    canvas.hidden = true; poster.hidden = false;
   });
   sync();
 }

@@ -3,17 +3,9 @@
     <div class="model-halo" aria-hidden="true"></div>
     <div class="orbit orbit-one" aria-hidden="true"></div>
     <div class="orbit orbit-two" aria-hidden="true"></div>
-    <img class="model-fallback" src="/art/neural-knot.webp" width="1200" height="920" fetchpriority="high" alt="A three-dimensional network of teal and violet strands." />
-    <canvas hidden tabindex="0" aria-label="Interactive rotating 3D neural knot. Drag to rotate or use the arrow keys. Press Home to reset."></canvas>
-    <div class="model-status" aria-hidden="true"><span></span> 3D / NEURAL GEOMETRY</div>
+    <img class="model-fallback" src="/art/neural-knot.webp" width="1200" height="920" fetchpriority="high" alt="A three-dimensional network of blue and green strands." />
+    <canvas hidden role="img" aria-label="Rotating blue and green three-dimensional neural knot."></canvas>
   </div>
-  <figcaption hidden>
-    <span class="model-hint">Drag to rotate</span>
-    <div class="model-controls">
-      <button type="button" data-pause>Pause rotation</button>
-      <button type="button" data-reset>Reset view</button>
-    </div>
-  </figcaption>
 </figure>
 
 <style>
@@ -21,31 +13,23 @@
   .model-stage { aspect-ratio:1.13; position:relative; display:grid; place-items:center; isolation:isolate; }
   .model-halo {
     position:absolute; width:92%; height:84%; border-radius:50%; z-index:-1;
-    background:radial-gradient(ellipse at 30% 30%,#166bb43b,transparent 60%),
-      radial-gradient(ellipse at 66% 62%,#8244ff55,transparent 70%);
+    background:radial-gradient(ellipse at 30% 30%,#177bda63,transparent 63%),
+      radial-gradient(ellipse at 66% 62%,#14db9d48,transparent 70%);
     filter:blur(32px);
   }
   .orbit {
     position:absolute; width:88%; height:58%; border:1px solid #9cc2ff30;
     border-radius:50%; pointer-events:none; z-index:-1;
-    box-shadow:0 0 30px #4672ef0c, inset 0 0 20px #a491ff0b;
+    box-shadow:0 0 30px #378bff25, inset 0 0 20px #29f7ba16;
   }
   .orbit-one { transform:rotate(-27deg); }
-  .orbit-two { transform:rotate(50deg); width:68%; height:90%; border-color:#af85ff20; }
+  .orbit-two { transform:rotate(50deg); width:68%; height:90%; border-color:#71f4c43d; }
   img, canvas { width:100%; height:100%; display:block; }
-  img { position:absolute; inset:0; object-fit:contain; mix-blend-mode:screen; mask-image:radial-gradient(ellipse,#000 52%,transparent 78%); }
-  canvas { position:absolute; inset:0; cursor:grab; touch-action:pan-y; filter:drop-shadow(0 0 18px #8189ff35); }
-  canvas:active { cursor:grabbing; }
-  .model-status { position:absolute; bottom:1rem; left:1.2rem; display:flex; align-items:center; gap:.48rem; font:500 .6rem/1.5 var(--mono); color:#b6c7eb; letter-spacing:.06em; pointer-events:none; }
-  .model-status span { width:6px; height:6px; border-radius:100%; background:#9fefff; box-shadow:0 0 11px #6addff; }
-  figcaption { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.6rem; padding:.65rem 0; color:var(--muted); font:.73rem/1.5 var(--mono); }
-  .model-controls { display:flex; gap:.5rem; flex-wrap:wrap; }
-  button { font:inherit; background:#181f38; color:var(--ink); border:1px solid #444e73; border-radius:7px; padding:.45rem .7rem; cursor:pointer; }
-  button:hover { border-color:var(--mint); color:var(--mint); }
+  img { position:absolute; inset:0; object-fit:contain; mix-blend-mode:screen; mask-image:radial-gradient(ellipse,#000 52%,transparent 78%); filter:hue-rotate(-48deg) saturate(1.15); }
+  canvas { position:absolute; inset:0; pointer-events:none; filter:drop-shadow(0 0 19px #29cbe647); }
   [hidden] { display:none; }
   @media (max-width:560px) {
     .model-stage { aspect-ratio:1.28; }
-    .model-status { bottom:.2rem; left:.2rem; }
   }
 </style>
 

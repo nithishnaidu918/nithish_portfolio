@@ -1,0 +1,66 @@
+---
+const { art } = Astro.props;
+const illustrated = ["evaluation", "transformer", "intent"].includes(art);
+---
+<div class:list={["project-art", illustrated && "illustrated", illustrated && `visual-${art}`]} aria-hidden="true">
+  {art === "evaluation" ? (
+    <div class="eval-scene">
+      <div class="eval-floor"></div>
+      <div class="eval-bars">
+        {[48, 76, 57, 100, 83].map((height, i) => <i style={`--bar:${height}%;--index:${i}`}></i>)}
+      </div>
+      <div class="eval-orbit"></div>
+    </div>
+  ) : art === "transformer" ? (
+    <div class="transformer-scene">
+      {[0,1,2,3].map(index => <div class="transformer-layer" style={`--layer:${index}`}><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>)}
+    </div>
+  ) : art === "intent" ? (
+    <div class="intent-scene">
+      <div class="intent-lines before"><i></i><i></i><i></i></div>
+      <div class="intent-gate"><div></div></div>
+      <div class="intent-lines after"><i></i><i></i><i></i></div>
+    </div>
+  ) : (
+    <img src={`/art/${art}.webp`} width="840" height="340" alt="" loading="lazy" />
+  )}
+</div>
+
+<style>
+  .illustrated {
+    background: radial-gradient(ellipse at 50% 52%,#1c536c61 0%,transparent 71%),#0a1224;
+    display:grid; place-items:center; isolation:isolate;
+  }
+  .illustrated::before {
+    content:""; position:absolute; inset:0; z-index:-1; opacity:.42;
+    background:linear-gradient(#8bb9e314 1px,transparent 1px),linear-gradient(90deg,#8bb9e314 1px,transparent 1px);
+    background-size:22px 22px; mask-image:radial-gradient(ellipse,#000,transparent 82%);
+  }
+  .eval-scene,.transformer-scene,.intent-scene { position:relative; width:74%; height:76%; transition:transform .35s ease; }
+  :global(.project:hover) :is(.eval-scene,.transformer-scene,.intent-scene) { transform:scale(1.055); }
+  .visual-evaluation { background:radial-gradient(ellipse at 50% 45%,#12564185,transparent 72%),#0a1721; }
+  .eval-floor { position:absolute; width:82%; height:54%; bottom:8%; left:9%; transform:skewX(-27deg); border:1px solid #68f4c66b; border-radius:8px; background:linear-gradient(120deg,#1b806535,#1a486535); box-shadow:0 8px 0 #123228,0 12px 33px #18e8a22b; }
+  .eval-bars { position:absolute; inset:12% 13% 24%; display:flex; align-items:flex-end; justify-content:center; gap:9%; }
+  .eval-bars i { position:relative; width:12%; height:var(--bar); border-radius:3px 3px 0 0; background:linear-gradient(155deg,#9affda,#0e986e 74%); border:1px solid #7affd386; box-shadow:0 0 16px #30ffb448; }
+  .eval-bars i::after { content:""; position:absolute; inset:0 -33% 0 100%; transform:skewY(-32deg); transform-origin:left; background:linear-gradient(#248e80,#145044); border-right:1px solid #51cfa464; }
+  .eval-bars i::before { content:""; position:absolute; left:-1px; right:-33%; height:10%; top:-10%; background:#b4ffe9; transform:skewX(-50deg); transform-origin:bottom; opacity:.85; }
+  .eval-orbit { position:absolute; inset:4% 3%; border:1px solid #4fdccf36; border-radius:50%; transform:rotate(-16deg); }
+  .visual-transformer { background:radial-gradient(ellipse at 50% 45%,#214c9a80,transparent 70%),#0a1224; }
+  .transformer-layer { position:absolute; width:51%; height:64%; top:calc(4% + 13% * var(--layer)); left:25%; transform:rotateX(56deg) rotateZ(-32deg); border:1px solid #9bcaeeaa; background:linear-gradient(135deg,#9ed7ff44,#4282f973); box-shadow:0 0 24px #53a2ff3e, 0 5px 0 #1b4a97a6; border-radius:7px; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:8%; padding:11%; z-index:calc(4 - var(--layer)); }
+  .transformer-layer i { border-radius:3px; background:linear-gradient(145deg,#a6eaffc9,#579dff4d); border:1px solid #c1edff72; box-shadow:0 0 10px #69c4ff54; }
+  .transformer-layer i:nth-child(3n+1) { background:#75f5f0aa; }
+  .visual-intent { background:radial-gradient(ellipse at 50% 50%,#126b807a,transparent 73%),#0a1526; }
+  .intent-scene { display:grid; grid-template-columns:1fr .8fr 1fr; align-items:center; gap:5%; }
+  .intent-gate { width:100%; aspect-ratio:1; transform:rotate(45deg); border:1px solid #79ffdcc4; border-radius:12%; padding:16%; background:linear-gradient(145deg,#7afeea50,#2c99d24b); box-shadow:0 0 27px #27e5d86b, 0 0 60px #2a8b9247; }
+  .intent-gate div { width:100%; height:100%; border:1px solid #a1fff1; background:radial-gradient(circle,#a3ffe7a3,#41b1fb20 72%); border-radius:12%; box-shadow:0 0 18px #6cffdf80; }
+  .intent-lines { display:grid; gap:1.2rem; }
+  .intent-lines i { height:2px; position:relative; background:linear-gradient(90deg,#59b5ff50,#8efcf4); box-shadow:0 0 9px #68d9fd; }
+  .intent-lines i::before { content:""; position:absolute; width:8px; height:8px; border-radius:50%; left:0; top:50%; transform:translate(-50%,-50%); background:#77eafc; box-shadow:0 0 10px #60d7ff; }
+  .intent-lines.before i:first-child { transform:rotate(19deg); transform-origin:right; }
+  .intent-lines.before i:last-child { transform:rotate(-19deg); transform-origin:right; }
+  .intent-lines.after { transform:scaleX(-1); }
+  .intent-lines.after i:first-child { transform:rotate(19deg); transform-origin:right; }
+  .intent-lines.after i:last-child { transform:rotate(-19deg); transform-origin:right; opacity:.4; }
+  .intent-lines.after i::before { background:#7bffbd; box-shadow:0 0 10px #62e8c7; }
+  @media(prefers-reduced-motion:reduce) { :global(.project:hover) :is(.eval-scene,.transformer-scene,.intent-scene) { transform:none; } }
+</style>

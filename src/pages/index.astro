@@ -1,6 +1,7 @@
 ---
 import Site from "../layouts/Site.astro";
 import NeuralFigure from "../components/NeuralFigure.astro";
+import ProjectArt from "../components/ProjectArt.astro";
 
 const projects = [
   { name: "LLM with RAG", kind: "Language models", art: "retrieval", tone: "mint",
@@ -12,6 +13,15 @@ const projects = [
   { name: "ConnectVee", kind: "Computer vision", art: "signal", tone: "blue",
     description: "Sign-language recognition and speech processing for more accessible online meetings.",
     repo: "ConnectVee", tags: ["Computer vision", "Speech / NLP"] },
+  { name: "AI Evaluation Pipeline", kind: "AI evaluation", art: "evaluation", tone: "green",
+    description: "A reproducible evaluation pipeline comparing model and prompt changes across accuracy, citations, structured output, safety and latency.",
+    repo: "AI-Evaluation-Pipeline", tags: ["Python", "LLM evaluation", "Benchmarking"] },
+  { name: "nanoGPT", kind: "Model training", art: "transformer", tone: "blue",
+    description: "A GPT-style language-model implementation for exploring transformer training and autoregressive text generation.",
+    repo: "nano-GPT", tags: ["PyTorch", "Transformers", "Language modeling"] },
+  { name: "Intent Intelligence", kind: "AI safety & NLP", art: "intent", tone: "mint",
+    description: "A safety-first sign-to-text system that uses confidence gating to decide whether to refine an interpretation or preserve the raw intent.",
+    repo: "intentintelligence", tags: ["Gemini", "FastAPI", "Safety gating"] },
 ];
 const toolkit = [
   { group: "Models & data", tone: "mint", skills: ["Python", "SQL", "Machine Learning", "Deep Learning", "PyTorch"] },
@@ -27,6 +37,7 @@ const toolkit = [
       <div class="actions">
         <a class="button primary" href="#projects">Explore projects <span aria-hidden="true">&darr;</span></a>
         <a class="button secondary" href="/blog/">Study blogs <span aria-hidden="true">&nearr;</span></a>
+        <a class="button secondary" href="/Nithish-Resume.pdf">View resume <span aria-hidden="true">&nearr;</span></a>
       </div>
     </div>
     <NeuralFigure />
@@ -39,7 +50,7 @@ const toolkit = [
     <div class="project-grid">
       {projects.map(project => (
         <a class:list={["project",project.tone]} href={"https://github.com/nithishnaidu918/" + project.repo} data-tilt>
-          <div class="project-art"><img src={"/art/" + project.art + ".webp"} width="840" height="340" alt="" loading="lazy" /></div>
+          <ProjectArt art={project.art} />
           <div class="project-copy">
             <p class="discipline">{project.kind}</p>
             <h3>{project.name}<span class="project-arrow" aria-hidden="true">&nearr;</span></h3>
