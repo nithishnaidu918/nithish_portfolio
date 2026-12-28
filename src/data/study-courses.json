@@ -117,9 +117,17 @@
   },
   {
     "title": "Berkeley Agentic AI",
-    "description": "Learning notes from the Berkeley Agentic AI course.",
+    "description": "Study agent foundations, model training, infrastructure, evaluation, multi-agent systems, and real-world deployment.",
     "lessons": [
-      "agents/berkeley_agentic_ai/01"
+      "agents/berkeley_agentic_ai/01",
+      "agents/berkeley_agentic_ai/02",
+      "agents/berkeley_agentic_ai/03",
+      "agents/berkeley_agentic_ai/04",
+      "agents/berkeley_agentic_ai/05",
+      "agents/berkeley_agentic_ai/06",
+      "agents/berkeley_agentic_ai/07",
+      "agents/berkeley_agentic_ai/08",
+      "agents/berkeley_agentic_ai/09"
     ]
   },
   {

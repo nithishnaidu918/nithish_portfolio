@@ -8,16 +8,25 @@ const posts = (await getCollection("blog"))
 ---
 <Site title="Berkeley Agentic AI">
   <div class="journal">
-<a href="/blog/agents/">&larr; AI Agents</a>
+    <a href="/blog/agents/">&larr; AI Agents</a>
+
+    <header>
+      <p>BERKELEY COURSE</p>
       <h1>Berkeley Agentic AI</h1>
-      <section>
-        {posts.map((post, index) => (
-          <a href={`/blog/${post.id}/`} class="post">
-            <span>Journey #{String(index + 1).padStart(2, "0")}</span>
-            <h2>{post.data.title}</h2>
-            <p>{post.data.description}</p>
-          </a>
-        ))}
-      </section>
+      <p>
+        Study agent foundations, model training, infrastructure, evaluation,
+        multi-agent systems, and real-world deployment.
+      </p>
+    </header>
+
+    <section>
+      {posts.map((post, index) => (
+        <a href={`/blog/${post.id}/`} class="post">
+          <span>Chapter #{String(index + 1).padStart(2, "0")}</span>
+          <h2>{post.data.title}</h2>
+          <p>{post.data.description}</p>
+        </a>
+      ))}
+    </section>
   </div>
 </Site>
