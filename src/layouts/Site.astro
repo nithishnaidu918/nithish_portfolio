@@ -1,5 +1,6 @@
 ---
 import "../styles/site.css";
+import NeuralFigure from "../components/NeuralFigure.astro";
 const { title, description = "Nithish Ch's AI engineering portfolio and study blogs." } = Astro.props;
 const path = Astro.url.pathname;
 ---
@@ -13,7 +14,8 @@ const path = Astro.url.pathname;
     <link rel="icon" href="/favicon.ico" />
     <title>{title} | Nithish Ch</title>
   </head>
-  <body>
+  <body class={path === "/" ? "portfolio" : "reading"}>
+    <NeuralFigure />
     <a href="#main" class="skip-link">Skip to content</a>
     <header class="shell site-header">
       <a class="wordmark" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Nithish Ch</a>
@@ -21,6 +23,7 @@ const path = Astro.url.pathname;
         <a href="/#projects">Projects</a>
         <a href="/#skills">Skills</a>
         <a href="/blog/" aria-current={path.startsWith("/blog") ? "page" : undefined}>Study blogs</a>
+        <a href="/#contact">Contact</a>
         <a class="resume-link" href="/Nithish-Resume.pdf" aria-label="Read resume (PDF)">Resume <span aria-hidden="true">&nearr;</span></a>
       </nav>
     </header>

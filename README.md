@@ -22,7 +22,7 @@ The portfolio includes 11 topic areas with 62 chapters, organized in a learning 
 
 This is a static portfolio built with Astro. It does not require an AI API key.
 
-The homepage features an original, spatial neuron network with organic branching dendrites, illuminated axons, travelling signal pulses and firing cell bodies. The live animation uses Canvas 2D to project world-space 3D geometry, so it does not depend on WebGL. Pointer movement changes the perspective without spinning the scene. An independently animated, looping WebP of the same network is available even when JavaScript or Canvas cannot run. Reduced-motion mode uses a steady camera and slower live signals (or the still image when the renderer is unavailable). The six project illustrations are independently rendered 3D scenes.
+Every page features a full-viewport, spatial neuron network with organic branching dendrites, illuminated axons, travelling signal pulses and firing cell bodies. The live animation uses Canvas 2D to project world-space 3D geometry, so it does not depend on WebGL. Pointer movement changes the perspective without spinning the scene. An independently animated, looping WebP of the same network is available even when JavaScript or Canvas cannot run. Reduced-motion mode uses a steady camera and a stationary frame (or the still image when the renderer is unavailable). The six project illustrations are independently rendered 3D scenes.
 
 The production build uses the checked-in assets; it does not require Python or any additional graphics packages. To regenerate the artwork locally (optional, with Python, NumPy, Pillow and Node.js installed):
 

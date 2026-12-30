@@ -27,7 +27,7 @@ function bezier(a:V3,b:V3,c:V3,d:V3,count=22):V3[] {
   });
 }
 
-export function makeNeuralGeometry() {
+export function makeNeuralGeometry(viewport?:[number,number]) {
   const rand=randomSource();
   const entries: Array<[V3,number,RGB]> = [
     [[-.95,.12,1.13],.355,CYAN],
@@ -43,6 +43,27 @@ export function makeNeuralGeometry() {
     [[-1.38,-1.74,-2.8],.10,CYAN],
     [[.18,1.02,-2.90],.10,BLUE]
   ];
+  // Anchor the composition in normalized screen space, then unproject the
+  // somas to different depths. Branches and camera motion remain in 3D.
+  if(viewport) {
+    const [width,height]=viewport;
+    const portrait=width<height;
+    const anchors=portrait
+      ? [[.12,.26],[.91,.71],[.84,.19],[.08,.78],[.35,.08],[.95,.46],
+         [.09,.52],[.02,.06],[.50,.89],[.98,.04],[.04,.97],[.70,.96]]
+      : [[.145,.42],[.845,.29],[.79,.755],[.25,.81],[.34,.12],[.97,.58],
+         [.56,.86],[.025,.72],[.40,.96],[.97,.08],[.035,.12],[.635,.085]];
+    entries.forEach(([p,r],i)=>{
+      const [u,v]=anchors[i],z=p[2];
+      const scale=Math.min(width/5.45,height/4.2)*6.8/(6.8-z);
+      const x=(u-.5)*width/scale,y=(.5-v)*height/scale;
+      const cp=Math.cos(BASE_CAMERA.pitch),sp=Math.sin(BASE_CAMERA.pitch);
+      const cy=Math.cos(BASE_CAMERA.yaw),sy=Math.sin(BASE_CAMERA.yaw);
+      const depth=cp*z-sp*y;
+      entries[i][0]=[cy*x-sy*depth,cp*y+sp*z,sy*x+cy*depth];
+      entries[i][1]=r*(portrait?1.16:.92);
+    });
+  }
   const cells:Cell[]=entries.map(([p,radius,color],id)=>({id,p,radius,color,phase:rand()}));
   const fibers:Fiber[]=[];
   // Organic branching dendrites, with two asymmetric forks at each division.
@@ -70,7 +91,7 @@ export function makeNeuralGeometry() {
       const a=i*TAU/count+(rand()-.5)*.37+cell.phase;
       const dir:V3=norm([Math.cos(a),Math.sin(a),(rand()-.5)*.92]);
       const root=add(cell.p,mul(dir,cell.radius*.54));
-      const length=(major?.55:.38)+rand()*(major?.42:.32);
+      const length=((major?.55:.38)+rand()*(major?.42:.32))*(viewport?1.35:1);
       branch(cell,root,dir,length,major?.028:.017,major?2:1,major?.78:.48);
     }
   }
@@ -95,7 +116,8 @@ export function makeNeuralGeometry() {
       alpha:a<3||b<3?.58:.36,type:"axon",source:a,target:b,phase:rand(),active:true});
   });
   const dust:Dust[]=Array.from({length:130},(_,i)=>{
-    const p:V3=[(rand()-.5)*5.65,(rand()-.5)*4.7,-3.9+rand()*5.1];
+    const ratio=viewport?viewport[0]/viewport[1]:1.3;
+    const p:V3=[(rand()-.5)*Math.max(5.65,5*ratio),(rand()-.5)*Math.max(4.7,6/ratio),-3.9+rand()*5.1];
     return {p,color:i%7===0?MINT:i%4===0?ICE:BLUE,radius:.004+rand()*.013,phase:rand()};
   });
   return {cells,fibers,dust};

@@ -7,7 +7,7 @@ type ProjectedScene={fibers:ProjectedFiber[];cells:ProjectedCell[]};
 const TAU=Math.PI*2;
 const rgba=(c:RGB,a:number)=>`rgba(${c[0]},${c[1]},${c[2]},${Math.max(0,Math.min(1,a))})`;
 const smooth=(x:number)=>x*x*(3-2*x);
-const art=makeNeuralGeometry();
+let art:ReturnType<typeof makeNeuralGeometry>;
 
 function glow(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,color:RGB,alpha:number) {
   if(r<=0||alpha<=0)return;
@@ -173,14 +173,16 @@ export function mountNeuralScene(figure:HTMLElement) {
   const motion=window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const hover=window.matchMedia?.("(hover: hover) and (pointer: fine)");
   let w=0,h=0,dpr=1,frame=0,last=0,t=0,visible=true,failed=false,ready=false;
+  let scrollDepth=0, pointerPitch=0;
   let current:Camera={...BASE_CAMERA},target:Camera={...BASE_CAMERA};
   let projected:ProjectedScene|undefined,drawnCamera:Camera|undefined;
   function resize() {
     const rect=stage!.getBoundingClientRect();
     if(rect.width<1||rect.height<1)return false;
-    const width=Math.round(rect.width),height=Math.round(rect.height),scale=Math.min(window.devicePixelRatio||1,1.7);
+    const width=Math.round(rect.width),height=Math.round(rect.height),scale=Math.min(window.devicePixelRatio||1,1.7,Math.sqrt(2300000/(width*height)));
     if(width!==w||height!==h||scale!==dpr) {
       w=width;h=height;dpr=scale;
+      art=makeNeuralGeometry([w,h]);
       canvas!.width=backing.width=Math.round(w*dpr);
       canvas!.height=backing.height=Math.round(h*dpr);
       projected=undefined;drawnCamera=undefined;
@@ -189,7 +191,7 @@ export function mountNeuralScene(figure:HTMLElement) {
   }
   function render() {
     if(failed||!resize())return;
-    if(!projected||!drawnCamera||Math.abs(current.yaw-drawnCamera.yaw)+Math.abs(current.pitch-drawnCamera.pitch)>.0025) {
+    if(!projected||!drawnCamera||Math.abs(current.yaw-drawnCamera.yaw)+Math.abs(current.pitch-drawnCamera.pitch)>.004) {
       base!.setTransform(dpr,0,0,dpr,0,0);
       projected=drawBackground(base!,w,h,current);
       drawnCamera={...current};
@@ -209,26 +211,40 @@ export function mountNeuralScene(figure:HTMLElement) {
   }
   function safeRender() {try{render();}catch{recover();}}
   function schedule() {
+    if(motion?.matches)return;
     if(!frame&&!failed&&visible&&!document.hidden)frame=requestAnimationFrame(tick);
   }
   function tick(now:number) {
     frame=0;
-    if(failed||!visible||document.hidden){last=0;return;}
+    if(failed||!visible||document.hidden||motion?.matches){last=0;return;}
+    if(last && now-last<1000/45){schedule();return;}
+    target.pitch=BASE_CAMERA.pitch+scrollDepth+pointerPitch;
     const dt=last?Math.min(.09,Math.max(0,(now-last)/1000)):0;
-    last=now;t=(t+dt*(motion?.matches ? .45 : 1))%4800;
+    last=now;t=(t+dt*1.45)%4800;
     const fraction=1-Math.exp(-dt*6);
     current.yaw+=(target.yaw-current.yaw)*fraction;
     current.pitch+=(target.pitch-current.pitch)*fraction;
     safeRender();schedule();
   }
-  figure.addEventListener("pointermove",event=>{
+  window.addEventListener("pointermove",event=>{
     if(motion?.matches||!hover?.matches)return;
     const b=stage!.getBoundingClientRect();
     target.yaw=BASE_CAMERA.yaw+((event.clientX-b.left)/b.width-.5)*.30;
-    target.pitch=BASE_CAMERA.pitch-((event.clientY-b.top)/b.height-.5)*.23;
+    pointerPitch=-((event.clientY-b.top)/b.height-.5)*.19;
   });
-  figure.addEventListener("pointerleave",()=>{target={...BASE_CAMERA};});
-  motion?.addEventListener?.("change",()=>{if(motion.matches){target={...BASE_CAMERA};current={...BASE_CAMERA};projected=undefined;}});
+  document.addEventListener("pointerleave",()=>{target.yaw=BASE_CAMERA.yaw;pointerPitch=0;});
+  function handleScroll() {
+    const offset=window.scrollY||0;
+    scrollDepth=.12*Math.sin(offset/650);
+  }
+  handleScroll();
+  window.addEventListener("scroll",handleScroll,{passive:true});
+  motion?.addEventListener?.("change",()=>{
+    if(frame)cancelAnimationFrame(frame);
+    frame=last=pointerPitch=0;
+    target={...BASE_CAMERA};current={...BASE_CAMERA};projected=undefined;
+    safeRender();schedule();
+  });
   document.addEventListener("visibilitychange",()=>{last=0;if(!document.hidden)schedule();});
   if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{safeRender();schedule();}).observe(stage);
   else window.addEventListener("resize",()=>{safeRender();schedule();});
@@ -238,5 +254,3 @@ export function mountNeuralScene(figure:HTMLElement) {
   },{rootMargin:"80px"}).observe(stage);
   safeRender();schedule();
 }
-
-

@@ -1,31 +1,37 @@
-<figure class="neural-figure" aria-label="Three-dimensional network of firing neurons">
+<div class="neural-figure" aria-hidden="true">
   <div class="model-stage">
     <picture class="neural-fallback">
       <source media="(prefers-reduced-motion: reduce)" srcset="/art/neuron-firing.webp" />
-      <img src="/art/neuron-firing-animated.webp" width="900" height="770" fetchpriority="high" decoding="async" alt="Electric-blue, cyan and emerald neurons with branching dendrites and luminous impulses traveling between them." />
+      <img src="/art/neuron-firing-animated.webp" width="900" height="770" alt="" />
     </picture>
-    <canvas hidden role="img" aria-label="An interactive, spatial neuron network. Bright impulses travel along the axons and illuminate neighboring cells, with subtle depth parallax as the cursor moves."></canvas>
-    <div class="edge-light" aria-hidden="true"></div>
+    <canvas hidden></canvas>
   </div>
-</figure>
+</div>
 <style>
-  .neural-figure {position:relative;isolation:isolate;min-width:0;width:100%;margin:0;}
-  .model-stage {
-    position:relative;aspect-ratio:900/770;overflow:hidden;isolation:isolate;border-radius:24px;
-    background:radial-gradient(ellipse at 25% 35%,#17335c 0%,#071421 48%,#07111c 84%);
-    border:1px solid #74b5db27;
-    box-shadow:0 26px 100px #000a,0 0 48px #176fb72a,inset 0 1px #9ad6ff17;
+  .neural-figure {
+    position:fixed; inset:0; z-index:-1; overflow:hidden;
+    pointer-events:none; background:#030b19;
   }
-  .neural-fallback,canvas,.neural-fallback img {display:block;position:absolute;inset:0;width:100%;height:100%;}
-  .neural-fallback img {object-fit:cover;}
-  .neural-fallback[hidden],canvas[hidden] {display:none;}
-  canvas {pointer-events:none;}
-  .edge-light {
-    position:absolute;inset:0;pointer-events:none;border-radius:inherit;
-    box-shadow:inset 0 0 48px #05101f63,inset 0 1px #99ceff14;
-    background:radial-gradient(ellipse at 50% 45%,transparent 48%,#06111d3b 100%);
+  .model-stage,.neural-fallback,img,canvas {
+    display:block; position:absolute; inset:0; width:100%; height:100%;
   }
-  @media(max-width:620px) {.model-stage{border-radius:18px;}}
+  img {object-fit:cover}
+  [hidden] {display:none}
+  .neural-figure::after {
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(#020917dc,transparent 19%,transparent 73%,#020a18aa),
+      radial-gradient(ellipse 45% 48% at 50% 48%,#020a19f5 5%,#030d20cd 48%,transparent 100%),
+      #01081826;
+  }
+  :global(.reading) .neural-figure::after {
+    background:linear-gradient(#030b19cd,#030b1966 28%),#030b1959;
+  }
+  @media(max-width:700px) {
+    .neural-figure::after {
+      background:linear-gradient(#030b19e0,transparent 23%,transparent 80%,#030b19cc),
+        radial-gradient(ellipse 72% 36% at 50% 47%,#030b19fa 12%,#030b19bf 60%,transparent),#02091838;
+    }
+  }
 </style>
 <script>
   import { mountNeuralScene } from "../scripts/neural-scene";
