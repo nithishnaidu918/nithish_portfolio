@@ -1,5 +1,5 @@
 import { planFiringWave, makeNeuralGeometry, project, pathPoint, mixColor, BASE_CAMERA, ICE, GOLD,
-  type Camera, type Cell, type Fiber, type RGB, type ScreenPoint } from "./neural-geometry";
+  type V3, type Camera, type Cell, type Fiber, type RGB, type ScreenPoint } from "./neural-geometry";
 
 type ProjectedFiber={fiber:Fiber;points:ScreenPoint[];depth:number};
 type ProjectedCell={cell:Cell;point:ScreenPoint};
@@ -77,7 +77,7 @@ function drawCell(ctx:CanvasRenderingContext2D,item:ProjectedCell) {
   ctx.beginPath();ctx.arc(p.x-r*.15,p.y-r*.12,Math.max(1,r*.10),0,TAU);ctx.fill();
   ctx.restore();ctx.restore();
 }
-function drawBackground(ctx:CanvasRenderingContext2D,w:number,h:number,camera:Camera):ProjectedScene {
+function drawBackdrop(ctx:CanvasRenderingContext2D,w:number,h:number) {
   ctx.clearRect(0,0,w,h);
   // Deep, subtly colored space instead of a flat illustration.
   const bg=ctx.createLinearGradient(0,0,w,h);
@@ -87,8 +87,22 @@ function drawBackground(ctx:CanvasRenderingContext2D,w:number,h:number,camera:Ca
   glow(ctx,w*.24,h*.31,w*.52,[35,83,220],.26);
   glow(ctx,w*.73,h*.62,w*.49,[10,121,105],.22);
   glow(ctx,w*.53,h*.45,w*.66,[32,48,111],.12);
+}
+
+// A continuous displacement field keeps shared branch junctions attached.
+// The z component changes both apparent size and perspective as cells drift.
+function drawNetwork(ctx:CanvasRenderingContext2D,w:number,h:number,camera:Camera,time:number):ProjectedScene {
+  const a=time*.86,b=time*.61,c=time*.48;
+  function movingPoint([x,y,z]:V3) {
+    return project([
+      x+.158*Math.sin(a+y*.94+z*.53)+.048*Math.sin(b+x*1.8-y),
+      y+.143*Math.sin(b+x*1.19-z*.69)+.056*Math.cos(a+y*1.32+x),
+      z+.29*Math.sin(c+x*.79+y*.82)+.084*Math.sin(a-z)
+    ],w,h,camera);
+  }
+  ctx.globalCompositeOperation="screen";
   for(const particle of art.dust) {
-    const p=project(particle.p,w,h,camera);
+    const p=movingPoint(particle.p);
     if(p.x<0||p.x>w||p.y<0||p.y>h)continue;
     const r=particle.radius*p.scale;
     glow(ctx,p.x,p.y,Math.max(1.4,r*3.2),particle.color,.16);
@@ -97,10 +111,10 @@ function drawBackground(ctx:CanvasRenderingContext2D,w:number,h:number,camera:Ca
   }
   ctx.globalCompositeOperation="source-over";ctx.lineCap="round";ctx.lineJoin="round";
   const fibers=art.fibers.map(fiber=>{
-    const points=fiber.points.map(p=>project(p,w,h,camera));
+    const points=fiber.points.map(movingPoint);
     return {fiber,points,depth:points.reduce((sum,p)=>sum+p.z,0)/points.length};
   });
-  const cells=art.cells.map(cell=>({cell,point:project(cell.p,w,h,camera)}));
+  const cells=art.cells.map(cell=>({cell,point:movingPoint(cell.p)}));
   const layers=[...fibers.map(obj=>({z:obj.depth,f:obj,c:null as ProjectedCell|null})),
     ...cells.map(obj=>({z:obj.point.z,f:null as ProjectedFiber|null,c:obj}))].sort((a,b)=>a.z-b.z);
   for(const layer of layers) {
@@ -202,7 +216,7 @@ export function mountNeuralScene(figure:HTMLElement) {
   }
   let scrollDepth=0, pointerPitch=0;
   let current:Camera={...BASE_CAMERA},target:Camera={...BASE_CAMERA};
-  let projected:ProjectedScene|undefined,drawnCamera:Camera|undefined;
+  let projected:ProjectedScene|undefined;
   function resize() {
     const rect=stage!.getBoundingClientRect();
     if(rect.width<1||rect.height<1)return false;
@@ -213,20 +227,17 @@ export function mountNeuralScene(figure:HTMLElement) {
       fire(origins[cycle],t-.24);
       canvas!.width=backing.width=Math.round(w*dpr);
       canvas!.height=backing.height=Math.round(h*dpr);
-      projected=undefined;drawnCamera=undefined;
+      base!.setTransform(dpr,0,0,dpr,0,0);
+      drawBackdrop(base!,w,h);
     }
     return true;
   }
   function render() {
-    if(failed||!resize())return;
-    if(!projected||!drawnCamera||Math.abs(current.yaw-drawnCamera.yaw)+Math.abs(current.pitch-drawnCamera.pitch)>.004) {
-      base!.setTransform(dpr,0,0,dpr,0,0);
-      projected=drawBackground(base!,w,h,current);
-      drawnCamera={...current};
-    }
+    if(failed||(!w&&!resize()))return;
     ctx!.setTransform(dpr,0,0,dpr,0,0);
     ctx!.globalCompositeOperation="source-over";
     ctx!.drawImage(backing,0,0,w,h);
+    projected=drawNetwork(ctx!,w,h,current,t);
     if(t-wave.started>=4.1) {
       cycle=(cycle+1)%origins.length;
       fire(origins[cycle],t);
@@ -291,8 +302,11 @@ export function mountNeuralScene(figure:HTMLElement) {
     safeRender();schedule();
   });
   document.addEventListener("visibilitychange",()=>{last=0;if(!document.hidden)schedule();});
-  if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{safeRender();schedule();}).observe(stage);
-  else window.addEventListener("resize",()=>{safeRender();schedule();});
+  function onResize() {
+    if(resize()){safeRender();schedule();}
+  }
+  if(typeof ResizeObserver!=="undefined")new ResizeObserver(onResize).observe(stage);
+  else window.addEventListener("resize",onResize);
   if(typeof IntersectionObserver!=="undefined")new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;last=0;
     if(!visible&&frame){cancelAnimationFrame(frame);frame=0;}else schedule();

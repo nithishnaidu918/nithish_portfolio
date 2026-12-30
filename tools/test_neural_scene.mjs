@@ -8,13 +8,14 @@ const dir=resolve("dist/_astro"),file=(await readdir(dir)).find(n=>n.startsWith(
 assert(file,"Build the portfolio before running this check.");
 const frames=[],handler=new Map(),queued=new Map(),docHandler=new Map();
 let basePaints=0,fail=false,arcs=[],rafId=0,intersectionCallback;
+let branches=[],cellCenters=[];
 const noop=()=>{},gradient=()=>({addColorStop:noop});
 function context(isLive) {
   return {
     setTransform:noop,clearRect:()=>{if(!isLive)basePaints++;},fillRect:noop,createLinearGradient:gradient,createRadialGradient:gradient,
-    beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,fill:noop,stroke:noop,save:noop,restore:noop,clip:noop,
+    beginPath:noop,closePath:noop,moveTo:noop,lineTo:(x,y)=>{if(isLive&&branches.length<15)branches.push([x,y]);},quadraticCurveTo:(x,y)=>{if(isLive)cellCenters.push([x,y]);},fill:noop,stroke:noop,save:noop,restore:noop,clip:noop,
     arc:(x,y,r)=>{assert(Number.isFinite(x+y+r)&&r>=0);if(isLive)arcs.push([x,y,r]);},
-    drawImage:()=>{if(fail)throw Error("Render failure");if(arcs.length)frames.push(arcs);arcs=[];}
+    drawImage:()=>{if(fail)throw Error("Render failure");if(arcs.length)frames.push(arcs);arcs=[];branches=[];cellCenters=[];}
   };
 }
 const live=context(true),base=context(false);
@@ -35,16 +36,20 @@ const tick=t=>{const cbs=[...queued.values()];queued.clear();cbs.forEach(f=>f(t)
 await import(pathToFileURL(resolve(dir,file)).href);
 assert.equal(figure.dataset.renderer,"canvas2d");assert.equal(canvas.hidden,false);assert.equal(fallback.hidden,true);
 assert(arcs.length>20,"The first frame should already show multiple glowing impulses.");
+const startCells=cellCenters,startBranches=branches;
 tick(1000);tick(1030);tick(1060);tick(1090);
 assert.notDeepEqual(frames.at(-1),frames[0],"The active signal positions must change over time.");
-assert.equal(basePaints,1,"The background should be cached when the camera is stationary.");
+assert(startCells.length>0&&startBranches.length>0);
+assert.notDeepEqual(cellCenters,startCells,"Cell filaments must move without user input");
+assert.notDeepEqual(branches,startBranches,"Branches must move without user input");
+assert.equal(basePaints,1,"Only the atmospheric backdrop stays cached");
 globalThis.Element=class {};
 const beforeClick=arcs.length;
 handler.get("click")({clientX:110,clientY:250,detail:1});
 tick(1105);tick(1115);
 assert(arcs.length!==beforeClick,"A click should change the active pulse count.");
 handler.get("pointermove")({clientX:680,clientY:10});tick(1120);tick(1150);
-assert(basePaints>1,"Pointer input must change the scene's 3D projection.");
+assert.equal(basePaints,1,"Pointer movement should reuse the atmospheric backdrop.");
 intersectionCallback([{isIntersecting:false}]);assert.equal(queued.size,0);
 intersectionCallback([{isIntersecting:true}]);assert(queued.size>0);
 window.scrollY=800;handler.get("scroll")();tick(1180);tick(1210);
@@ -52,4 +57,4 @@ motion.matches=true;mediaHandlers.get("change")();tick(1230);tick(1260);tick(129
 assert.equal(queued.size,0,"Reduced motion stops the animation.");
 motion.matches=false;mediaHandlers.get("change")();
 fail=true;tick(1320);assert(canvas.hidden&&!fallback.hidden);assert.equal(queued.size,0);
-console.log("PASS: Canvas 2D initializes; impulses visibly change positions; cached background, perspective parallax, offscreen pause, reduced-motion handling and animated fallback work.");
+console.log("PASS: Canvas 2D initializes; impulses visibly change positions; autonomous cell and branch motion, offscreen pause, reduced-motion handling and animated fallback work.");
