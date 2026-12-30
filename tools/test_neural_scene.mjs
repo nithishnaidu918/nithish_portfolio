@@ -21,9 +21,18 @@ function context(isLive) {
 const live=context(true),base=context(false);
 const canvas={hidden:true,width:0,height:0,getContext:name=>{assert.equal(name,"2d");return live;}};
 const backup={width:0,height:0,getContext:name=>{assert.equal(name,"2d");return base;}};
+let tips=[],rings=[],lastArc;
+const signals={...context(false),
+  clearRect:()=>{tips=[];rings=[];},
+  beginPath:()=>{lastArc=null;},
+  arc:(x,y,r)=>{lastArc=[x,y,r];},
+  fill:()=>{if(lastArc&&lastArc[2]>=2.35)tips.push(lastArc);},
+  stroke:()=>{if(lastArc)rings.push(lastArc);}
+};
+const overlay={hidden:true,getContext:()=>signals};
 const fallback={hidden:false};
 const stage={getBoundingClientRect:()=>({left:0,top:0,width:690,height:590})};
-const figure={dataset:{},querySelector:s=>s==="canvas"?canvas:s===".model-stage"?stage:fallback,
+const figure={dataset:{},querySelector:s=>s==="canvas"?canvas:s===".impulses"?overlay:s===".model-stage"?stage:fallback,
   addEventListener:(n,f)=>handler.set(n,f)};
 const mediaHandlers=new Map(),motion={matches:false,addEventListener:(n,f)=>mediaHandlers.set(n,f)};
 globalThis.document={hidden:false,querySelector:()=>figure,createElement:t=>{assert.equal(t,"canvas");return backup;},addEventListener:(n,f)=>docHandler.set(n,f)};
@@ -35,7 +44,8 @@ globalThis.IntersectionObserver=class{constructor(fn){intersectionCallback=fn;}o
 const tick=t=>{const cbs=[...queued.values()];queued.clear();cbs.forEach(f=>f(t));};
 await import(pathToFileURL(resolve(dir,file)).href);
 assert.equal(figure.dataset.renderer,"canvas2d");assert.equal(canvas.hidden,false);assert.equal(fallback.hidden,true);
-assert(arcs.length>20,"The first frame should already show multiple glowing impulses.");
+assert(!overlay.hidden&&tips.length>=3&&rings.length,"Show firing on the first frame");
+const firstTip=tips[0];
 const startCells=cellCenters,startBranches=branches;
 tick(1000);tick(1030);tick(1060);tick(1090);
 assert.notDeepEqual(frames.at(-1),frames[0],"The active signal positions must change over time.");
@@ -44,10 +54,11 @@ assert.notDeepEqual(cellCenters,startCells,"Cell filaments must move without use
 assert.notDeepEqual(branches,startBranches,"Branches must move without user input");
 assert.equal(basePaints,1,"Only the atmospheric backdrop stays cached");
 globalThis.Element=class {};
-const beforeClick=arcs.length;
+assert(Math.hypot(tips[0][0]-firstTip[0],tips[0][1]-firstTip[1])>15,"An impulse travels along the axon while idle");
+const beforeClick=tips.length;
 handler.get("click")({clientX:110,clientY:250,detail:1});
 tick(1105);tick(1115);
-assert(arcs.length!==beforeClick,"A click should change the active pulse count.");
+assert(tips.length>beforeClick,"A click should change the active pulse count.");
 handler.get("pointermove")({clientX:680,clientY:10});tick(1120);tick(1150);
 assert.equal(basePaints,1,"Pointer movement should reuse the atmospheric backdrop.");
 intersectionCallback([{isIntersecting:false}]);assert.equal(queued.size,0);
@@ -56,5 +67,9 @@ window.scrollY=800;handler.get("scroll")();tick(1180);tick(1210);
 motion.matches=true;mediaHandlers.get("change")();tick(1230);tick(1260);tick(1290);
 assert.equal(queued.size,0,"Reduced motion stops the animation.");
 motion.matches=false;mediaHandlers.get("change")();
-fail=true;tick(1320);assert(canvas.hidden&&!fallback.hidden);assert.equal(queued.size,0);
+for(let ms=1320;ms<9600;ms+=60) {
+  tick(ms);
+  assert(tips.length>0,"No dead interval between waves at "+ms);
+}
+fail=true;tick(9700);assert(overlay.hidden&&canvas.hidden&&!fallback.hidden);assert.equal(queued.size,0);
 console.log("PASS: Canvas 2D initializes; impulses visibly change positions; autonomous cell and branch motion, offscreen pause, reduced-motion handling and animated fallback work.");

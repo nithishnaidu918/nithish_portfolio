@@ -147,48 +147,55 @@ function comet(ctx:CanvasRenderingContext2D,points:ScreenPoint[],progress:number
   ctx.fillStyle=rgba([237,255,255],brightness);ctx.fill();
 }
 
-function drawSignals(ctx:CanvasRenderingContext2D,scene:ProjectedScene,time:number,wave:Wave) {
+function drawSignals(ctx:CanvasRenderingContext2D,scene:ProjectedScene,time:number,waves:Wave[]) {
   const energy=new Float32Array(scene.cells.length);
-  const age=time-wave.started;
   ctx.save();ctx.globalCompositeOperation="screen";ctx.lineJoin="round";ctx.lineCap="round";
-  for(const {cell} of scene.cells) {
-    const elapsed=age-wave.arrivals[cell.id];
-    if(elapsed>=0&&elapsed<.85)energy[cell.id]=smooth(1-elapsed/.85);
-  }
-  // A low-level flow persists between firing waves. Dendrites flare in
-  // sequence from their cell body towards the outer forks.
-  for(const {fiber,points} of scene.fibers) {
-    if(fiber.type==="dendrite") {
-      const elapsed=age-wave.arrivals[fiber.source];
-      const fork=fiber.width>.014?0:fiber.width>.008?1:2;
-      const progress=(elapsed-fork*.17)/.30;
-      if(progress>=0&&progress<1.3) {
-        const radius=Math.max(.9,points[0].scale*fiber.width);
-        trace(ctx,points,fiber.color,radius,.34*Math.sin(Math.PI*progress/1.3));
-        if(fiber.active||fork===0)comet(ctx,points,progress,false,fiber.color,radius,.30,.66);
+  // A new wave starts while the previous wave is still crossing the network.
+  for(const wave of waves) {
+    const age=time-wave.started;
+    for(const {cell} of scene.cells) {
+      const elapsed=age-wave.arrivals[cell.id];
+      if(elapsed>=0&&elapsed<.85)energy[cell.id]=Math.max(energy[cell.id],smooth(1-elapsed/.85));
+    }
+    // Light the local branches only when their neuron receives a signal.
+    for(const {fiber,points} of scene.fibers) {
+      if(fiber.type==="dendrite") {
+        const elapsed=age-wave.arrivals[fiber.source];
+        const fork=fiber.width>.014?0:fiber.width>.008?1:2;
+        const progress=(elapsed-fork*.17)/.30;
+        if(progress>=0&&progress<1.3) {
+          const radius=Math.max(.9,points[0].scale*fiber.width);
+          trace(ctx,points,fiber.color,radius,.34*Math.sin(Math.PI*progress/1.3));
+          if(fiber.active||fork===0)comet(ctx,points,progress,false,fiber.color,radius,.30,.66);
+        }
       }
     }
-    if(!fiber.active)continue;
-    const t=(time/3.6+fiber.phase)%1;
-    const radius=pathPoint(points,t).scale;
-    const size=fiber.type==="axon"?Math.max(1.7,Math.min(4,radius*.024)):Math.max(.9,radius*.011);
-    comet(ctx,points,t,false,fiber.color,size,.13,.64);
-  }
-  for(const route of wave.pulses) {
-    const progress=(age-route.start)/route.duration;
-    if(progress<0||progress>1.28)continue;
-    const {points,fiber}=scene.fibers[route.index];
-    const head=pathPoint(points,route.reverse?1-progress:progress);
-    const size=Math.max(3.4,Math.min(10,head.scale*.053));
-    const tint=mixColor(fiber.color,GOLD,route.index%4===0?.88:.12);
-    comet(ctx,points,progress,route.reverse,tint,size,.28,1);
-    const arrival=Math.max(0,1-Math.abs(1-progress)*4);
-    energy[route.end]=Math.max(energy[route.end],smooth(arrival));
+    for(const route of wave.pulses) {
+      const progress=(age-route.start)/route.duration;
+      if(progress<0||progress>1.28)continue;
+      const {points,fiber}=scene.fibers[route.index];
+      const head=pathPoint(points,route.reverse?1-progress:progress);
+      const size=Math.max(5,Math.min(11,head.scale*.062));
+      const tint=mixColor(fiber.color,GOLD,route.index%4===0?.88:.12);
+      // Highlight the path under the moving white tip and its tapered wake.
+      trace(ctx,points,tint,size*.38,.25*Math.sin(Math.PI*progress/1.28));
+      comet(ctx,points,progress,route.reverse,tint,size,.28,1);
+      const arrival=Math.max(0,1-Math.abs(1-progress)*7);
+      energy[route.end]=Math.max(energy[route.end],smooth(arrival));
+    }
   }
   // Neurons brighten smoothly upon receiving a pulse, so firing is apparent.
   for(const {cell,point} of scene.cells) {
     const power=energy[cell.id]*.94+.14*(.5+.5*Math.sin(time*1.35+cell.phase*TAU));
     const radius=point.scale*cell.radius;
+    if(energy[cell.id]>0) {
+      const charge=energy[cell.id];
+      ctx.beginPath();
+      ctx.arc(point.x,point.y,radius*(2.05-1.35*charge),0,TAU);
+      ctx.lineWidth=1+charge*1.6;
+      ctx.strokeStyle=rgba(mixColor(cell.color,ICE,.45),.65*charge);
+      ctx.stroke();
+    }
     glow(ctx,point.x,point.y,radius*(1.8+power*.8),cell.color,power*.53);
     glow(ctx,point.x-radius*.15,point.y-radius*.12,radius*.74,ICE,power*.82);
   }
@@ -197,9 +204,11 @@ function drawSignals(ctx:CanvasRenderingContext2D,scene:ProjectedScene,time:numb
 
 export function mountNeuralScene(figure:HTMLElement) {
   const canvas=figure.querySelector<HTMLCanvasElement>("canvas");
+  const overlay=figure.querySelector<HTMLCanvasElement>(".impulses");
+  const signals=overlay?.getContext("2d");
   const fallback=figure.querySelector<HTMLElement>(".neural-fallback");
   const stage=figure.querySelector<HTMLElement>(".model-stage");
-  if(!canvas||!fallback||!stage||figure.dataset.renderer) return;
+  if(!overlay||!signals||!canvas||!fallback||!stage||figure.dataset.renderer) return;
   // Canvas 2D is intentionally used rather than WebGL. Its scene coordinates
   // are genuinely 3D, and it works on machines where WebGL is blocked.
   const ctx=canvas.getContext("2d",{alpha:false});
@@ -210,9 +219,10 @@ export function mountNeuralScene(figure:HTMLElement) {
   const hover=window.matchMedia?.("(hover: hover) and (pointer: fine)");
   let w=0,h=0,dpr=1,frame=0,last=0,t=0,visible=true,failed=false,ready=false;
   const origins=[0,5,10,9,3,1,8,7];
-  let wave:Wave,cycle=0;
+  let waves:Wave[]=[],cycle=0;
+  const interval=2.55;
   function fire(origin:number,start:number) {
-    wave={...planFiringWave(art,origin),started:start};
+    waves.push({...planFiringWave(art,origin),started:start});
   }
   let scrollDepth=0, pointerPitch=0;
   let current:Camera={...BASE_CAMERA},target:Camera={...BASE_CAMERA};
@@ -224,9 +234,10 @@ export function mountNeuralScene(figure:HTMLElement) {
     if(width!==w||height!==h||scale!==dpr) {
       w=width;h=height;dpr=scale;
       art=makeNeuralGeometry([w,h]);
+      waves=[];
       fire(origins[cycle],t-.24);
-      canvas!.width=backing.width=Math.round(w*dpr);
-      canvas!.height=backing.height=Math.round(h*dpr);
+      overlay!.width=canvas!.width=backing.width=Math.round(w*dpr);
+      overlay!.height=canvas!.height=backing.height=Math.round(h*dpr);
       base!.setTransform(dpr,0,0,dpr,0,0);
       drawBackdrop(base!,w,h);
     }
@@ -238,19 +249,22 @@ export function mountNeuralScene(figure:HTMLElement) {
     ctx!.globalCompositeOperation="source-over";
     ctx!.drawImage(backing,0,0,w,h);
     projected=drawNetwork(ctx!,w,h,current,t);
-    if(t-wave.started>=4.1) {
+    waves=waves.filter(wave=>t-wave.started<4.2);
+    if(!waves.length||t-waves[waves.length-1].started>=interval) {
       cycle=(cycle+1)%origins.length;
       fire(origins[cycle],t);
     }
-    drawSignals(ctx!,projected,t,wave);
+    signals!.setTransform(dpr,0,0,dpr,0,0);
+    signals!.clearRect(0,0,w,h);
+    drawSignals(signals!,projected,t,waves);
     if(!ready) {
-      ready=true;canvas!.hidden=false;fallback!.hidden=true;
+      ready=true;overlay!.hidden=canvas!.hidden=false;fallback!.hidden=true;
       figure.dataset.renderer="canvas2d";
     }
   }
   function recover() {
     failed=true;if(frame)cancelAnimationFrame(frame);frame=0;
-    canvas!.hidden=true;fallback!.hidden=false;delete figure.dataset.renderer;
+    overlay!.hidden=canvas!.hidden=true;fallback!.hidden=false;delete figure.dataset.renderer;
   }
   function safeRender() {try{render();}catch{recover();}}
   function schedule() {
@@ -280,6 +294,7 @@ export function mountNeuralScene(figure:HTMLElement) {
       const distance=Math.hypot(point.x-x,point.y-y);
       if(distance<best){best=distance;nearest=cell.id;}
     }
+    waves=waves.slice(-1);
     fire(nearest,t);
   },{passive:true});
   window.addEventListener("pointermove",event=>{
