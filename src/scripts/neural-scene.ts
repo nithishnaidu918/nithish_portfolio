@@ -1,173 +1,270 @@
-// A rotating, perspective-projected torus-knot mesh. No external rendering library.
-const vertexSource = `
-  attribute vec3 position;
-  attribute vec3 normal;
-  attribute vec2 uv;
-  uniform vec2 angles;
-  uniform float aspect;
-  varying vec3 vNormal;
-  varying vec3 vPosition;
-  varying vec2 vUv;
+import { makeNeuralGeometry, type NeuralPath, type V3 } from "./neural-geometry";
 
+// All points, cortical folds, circuit traces and signals share a perspective
+// camera. The brain stays in a stable composition: only the signals move.
+const camera = `
+  uniform vec2 uAngles;
+  uniform float uAspect;
+  uniform float uScale;
   vec3 rotate(vec3 p) {
-    float c = cos(angles.x), s = sin(angles.x);
-    p = vec3(c*p.x+s*p.z, p.y, -s*p.x+c*p.z);
-    c = cos(angles.y); s = sin(angles.y);
-    p = vec3(p.x, c*p.y-s*p.z, s*p.y+c*p.z);
-    return vec3(.94*p.x+.342*p.y, -.342*p.x+.94*p.y, p.z);
+    float c=cos(uAngles.x), s=sin(uAngles.x);
+    p=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);
+    c=cos(uAngles.y); s=sin(uAngles.y);
+    return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);
   }
-  void main() {
-    vec3 p = rotate(position);
-    float distance = 6.5-p.z;
-    gl_Position = vec4(2.75*p.x/aspect, 2.75*p.y, 1.01*distance-.2, distance);
-    vNormal = normalize(rotate(normal));
-    vPosition = p;
-    vUv = uv;
+  vec4 project(vec3 p) {
+    float d=6.6-p.z;
+    return vec4(uScale*p.x/uAspect,uScale*(p.y+.10),1.040816*d-.816327,d);
   }
 `;
-
-const fragmentSource = `
+const surfaceVertex = `
+  attribute vec3 aPosition;
+  attribute vec3 aNormal;
+  attribute vec3 aColor;
+  varying mediump vec3 vNormal;
+  varying mediump vec3 vPosition;
+  varying mediump vec3 vColor;
+  ${camera}
+  void main() {
+    vec3 p=rotate(aPosition);
+    vPosition=p;
+    vNormal=rotate(aNormal);
+    vColor=aColor;
+    gl_Position=project(p);
+  }
+`;
+const surfaceFragment = `
   precision mediump float;
-  varying vec3 vNormal;
-  varying vec3 vPosition;
-  varying vec2 vUv;
+  varying mediump vec3 vNormal;
+  varying mediump vec3 vPosition;
+  varying mediump vec3 vColor;
   void main() {
-    vec3 n = normalize(vNormal);
-    vec3 view = normalize(vec3(0.,0.,6.5)-vPosition);
-    vec3 light = normalize(vec3(-.65,.7,1.));
-    vec3 rimLight = normalize(vec3(1.,-.3,-.5));
-    float diffuse = max(dot(n,light),0.);
-    float rim = pow(1.-max(dot(n,view),0.),2.1);
-    float shine = pow(max(dot(n,normalize(light+view)),0.),26.);
-    float colorMix = .5+.5*sin(18.8496*vUv.x + 1.1*sin(6.283*vUv.y));
-    vec3 blue = vec3(.035,.41,1.);
-    vec3 turquoise = vec3(.015,.86,.78);
-    vec3 emerald = vec3(.08,1.,.46);
-    vec3 base = mix(blue,turquoise,smoothstep(.08,.83,colorMix));
-    base = mix(base,emerald,smoothstep(.45,1.,colorMix)*.78);
-    float strand = pow(.5+.5*cos(vUv.y*6.283185*24.),9.);
-    float seam = pow(.5+.5*cos(vUv.x*6.283185*90.),12.);
-    vec3 col = base*(.22+.87*diffuse+.28*max(dot(n,rimLight),0.));
-    col += base*(.45*rim+.43*strand+.13*seam);
-    col += vec3(.74,1.,.94)*shine*.86;
-    col += vec3(.12,.75,1.)*rim*.29;
-    gl_FragColor = vec4(col,1.);
+    vec3 n=normalize(vNormal);
+    vec3 view=normalize(vec3(0.,0.,6.6)-vPosition);
+    vec3 key=normalize(vec3(-.7,1.,1.));
+    vec3 fill=normalize(vec3(.9,.25,.2));
+    float diffuse=max(dot(n,key),0.);
+    float bounce=max(dot(n,fill),0.);
+    float rim=pow(1.-max(dot(n,view),0.),2.4);
+    float gloss=pow(max(dot(n,normalize(key+view)),0.),20.);
+    float glint=pow(max(dot(n,normalize(fill+view)),0.),35.);
+    vec3 col=vec3(.012,.027,.044)+vColor*(.045+.21*diffuse+.10*bounce);
+    col+=vColor*rim*.48;
+    col+=vec3(.43,.73,.93)*gloss*.45+vec3(.38,1.,.78)*glint*.4;
+    gl_FragColor=vec4(col,1.);
+  }
+`;
+const lightVertex = `
+  attribute vec3 aPosition;
+  attribute vec3 aColor;
+  attribute float aAlpha;
+  attribute float aSize;
+  uniform float uDpr;
+  uniform float uPointScale;
+  varying mediump vec4 vColor;
+  ${camera}
+  void main() {
+    vec3 p=rotate(aPosition);
+    float d=6.6-p.z;
+    gl_Position=project(p);
+    gl_PointSize=max(1.,aSize*uDpr*uPointScale*6.6/d);
+    vColor=vec4(aColor,aAlpha);
+  }
+`;
+const lightFragment = `
+  precision mediump float;
+  varying mediump vec4 vColor;
+  uniform float uPoint;
+  void main() {
+    if(uPoint>.5) {
+      float r=length(gl_PointCoord-vec2(.5))*2.;
+      if(r>1.) discard;
+      float glow=pow(1.-r,2.1);
+      float core=1.-smoothstep(.18,.40,r);
+      vec3 c=mix(vColor.rgb,vec3(.88,1.,.99),core*.58);
+      gl_FragColor=vec4(c,vColor.a*(.64*glow+.78*core));
+    } else {
+      gl_FragColor=vColor;
+    }
   }
 `;
 
-function compile(gl: WebGLRenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
+function program(gl:WebGLRenderingContext,vertexSource:string,fragmentSource:string) {
+  const shaders:WebGLShader[]=[];
+  for(const [kind,source] of [[gl.VERTEX_SHADER,vertexSource],[gl.FRAGMENT_SHADER,fragmentSource]] as const) {
+    const shader=gl.createShader(kind);
+    if(!shader) return null;
+    gl.shaderSource(shader,source); gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) { gl.deleteShader(shader); return null; }
+    shaders.push(shader);
   }
-  return shader;
+  const p=gl.createProgram();
+  if(!p) return null;
+  for(const shader of shaders) gl.attachShader(p,shader);
+  gl.linkProgram(p);
+  for(const shader of shaders) gl.deleteShader(shader);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) { gl.deleteProgram(p); return null; }
+  return p;
 }
 
-function makeMesh() {
-  const along = 220, around = 72;
-  const vertices: number[] = [], indices: number[] = [];
-  for (let i = 0; i <= along; i++) {
-    const t = i * Math.PI * 2 / along;
-    const c = Math.cos(2*t), s = Math.sin(2*t);
-    const r = 1.32 + .53*Math.cos(3*t), dr = -1.59*Math.sin(3*t);
-    const dx = dr*c-2*r*s, dy = dr*s+2*r*c, dz = 2.28*Math.cos(3*t);
-    const flat = Math.hypot(dx,dy), length = Math.hypot(flat,dz);
-    for (let j = 0; j <= around; j++) {
-      const a = j*2*Math.PI/around+t;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      const nx = ca*dy/flat + sa*dz*dx/(flat*length);
-      const ny = -ca*dx/flat + sa*dz*dy/(flat*length);
-      const nz = -sa*flat/length;
-      const tube = .36 + .016*Math.cos(24*a);
-      vertices.push(r*c+tube*nx, r*s+tube*ny, .76*Math.sin(3*t)+tube*nz,
-                    nx, ny, nz, i/along, j/around);
-      if (i < along && j < around) {
-        const k = i*(around+1)+j;
-        indices.push(k,k+around+1,k+1, k+1,k+around+1,k+around+2);
+function positionAlong(path:NeuralPath,t:number):V3 {
+  const position=((t%1+1)%1)*(path.points.length-1);
+  const i=Math.min(path.points.length-2,Math.floor(position));
+  const k=position-i,a=path.points[i],b=path.points[i+1];
+  return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+}
+
+export function mountNeuralScene(figure:HTMLElement) {
+  const canvas=figure.querySelector<HTMLCanvasElement>("canvas");
+  const poster=figure.querySelector<HTMLImageElement>(".model-fallback");
+  if(!canvas||!poster) return;
+  const gl=canvas.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:true});
+  if(!gl) return;
+  const surfaceProgram=program(gl,surfaceVertex,surfaceFragment);
+  const lightProgram=program(gl,lightVertex,lightFragment);
+  if(!surfaceProgram||!lightProgram) return;
+  const scene=makeNeuralGeometry();
+  const surfaceBuffer=gl.createBuffer(),indices=gl.createBuffer();
+  const lineBuffer=gl.createBuffer(),nodeBuffer=gl.createBuffer(),pulseBuffer=gl.createBuffer();
+  if(!surfaceBuffer||!indices||!lineBuffer||!nodeBuffer||!pulseBuffer) return;
+  function upload(buffer:WebGLBuffer,data:Float32Array) {
+    gl!.bindBuffer(gl!.ARRAY_BUFFER,buffer);
+    gl!.bufferData(gl!.ARRAY_BUFFER,data,gl!.STATIC_DRAW);
+  }
+  upload(surfaceBuffer,scene.surface);
+  upload(lineBuffer,scene.lines);
+  upload(nodeBuffer,scene.nodes);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,scene.indices,gl.STATIC_DRAW);
+  const pulses=new Float32Array(scene.paths.length*5*8);
+  const baseYaw=-.53,basePitch=.25;
+  let yaw=baseYaw,pitch=basePitch,targetYaw=baseYaw,targetPitch=basePitch;
+  let frame=0,last=0,time=0,visible=true,lost=false;
+  const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const hover=window.matchMedia("(hover: hover) and (pointer: fine)");
+  const locations=new Map<WebGLProgram,Map<string,WebGLUniformLocation|null>>();
+  const activeAttributes=new Set<number>();
+  function uniform(p:WebGLProgram,n:string) {
+    if(!locations.has(p)) locations.set(p,new Map());
+    const map=locations.get(p)!;
+    if(!map.has(n)) map.set(n,gl!.getUniformLocation(p,n));
+    return map.get(n)!;
+  }
+  function attrs(p:WebGLProgram,buffer:WebGLBuffer,stride:number,fields: [string,number,number][]) {
+    gl!.bindBuffer(gl!.ARRAY_BUFFER,buffer);
+    const next=new Set<number>();
+    for(const [name,size,offset] of fields) {
+      const at=gl!.getAttribLocation(p,name);
+      if(at<0) continue;
+      next.add(at);
+      gl!.enableVertexAttribArray(at);
+      gl!.vertexAttribPointer(at,size,gl!.FLOAT,false,stride,offset);
+    }
+    for(const at of activeAttributes) if(!next.has(at)) gl!.disableVertexAttribArray(at);
+    activeAttributes.clear();
+    for(const at of next) activeAttributes.add(at);
+  }
+  function cameraUniforms(p:WebGLProgram,width:number,height:number,scale:number) {
+    gl!.uniform2f(uniform(p,"uAngles"),yaw,pitch);
+    gl!.uniform1f(uniform(p,"uAspect"),width/height);
+    gl!.uniform1f(uniform(p,"uScale"),scale);
+  }
+  function updatePulses() {
+    let index=0;
+    for(const path of scene.paths) {
+      const progress=(time*path.speed+path.offset)%1;
+      for(let tail=0;tail<5;tail++) {
+        const t=progress-tail*.021;
+        const point=positionAlong(path,Math.max(0,t));
+        const alpha=t<0?0:Math.min(1,(1-tail/5)*1.13);
+        const size=tail===0?10.5:6.5-tail*.7;
+        pulses.set([...point,...path.color,alpha,size],index); index+=8;
       }
     }
   }
-  return { vertices:new Float32Array(vertices), indices:new Uint16Array(indices) };
-}
-
-export function mountNeuralScene(figure: HTMLElement) {
-  const canvas = figure.querySelector("canvas")!;
-  const poster = figure.querySelector<HTMLImageElement>(".model-fallback")!;
-  const gl = canvas.getContext("webgl", {alpha:true, antialias:true});
-  if (!gl) return;
-  const vertex = compile(gl,gl.VERTEX_SHADER,vertexSource);
-  const fragment = compile(gl,gl.FRAGMENT_SHADER,fragmentSource);
-  const program = gl.createProgram();
-  if (!vertex || !fragment || !program) return;
-  gl.attachShader(program,vertex); gl.attachShader(program,fragment);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) return;
-  gl.useProgram(program);
-  const mesh = makeMesh();
-  const vertexBuffer = gl.createBuffer(), elementBuffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
-  gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elementBuffer);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
-  for (const [name,size,offset] of [["position",3,0],["normal",3,12],["uv",2,24]] as const) {
-    const location = gl.getAttribLocation(program,name);
-    gl.enableVertexAttribArray(location);
-    gl.vertexAttribPointer(location,size,gl.FLOAT,false,32,offset);
-  }
-  const angles = gl.getUniformLocation(program,"angles"), aspect = gl.getUniformLocation(program,"aspect");
   gl.clearColor(0,0,0,0);
   gl.enable(gl.DEPTH_TEST);
-  gl.clearDepth(1);
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let yaw = -.15, pitch = .38;
-  let visible = true, frame = 0, last = 0, unavailable = false;
-  canvas.hidden = false;
-  poster.hidden = true;
-
+  gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.BLEND);
   function draw() {
-    if (unavailable) return;
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) return;
-    const dpr = Math.min(devicePixelRatio || 1, 1.6);
-    const width = Math.round(w*dpr), height = Math.round(h*dpr);
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width; canvas.height = height;
-      gl!.viewport(0,0,width,height);
-    }
-    gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
-    gl!.uniform2f(angles,yaw,pitch);
-    gl!.uniform1f(aspect,width/height);
-    gl!.drawElements(gl!.TRIANGLES,mesh.indices.length,gl!.UNSIGNED_SHORT,0);
+    if(lost) return false;
+    const width=canvas!.clientWidth,height=canvas!.clientHeight;
+    if(!width||!height) return false;
+    const dpr=Math.min(window.devicePixelRatio||1,1.75);
+    const w=Math.round(width*dpr),h=Math.round(height*dpr);
+    if(canvas!.width!==w||canvas!.height!==h) { canvas!.width=w;canvas!.height=h; }
+    gl!.viewport(0,0,w,h);
+    const scale=Math.min(3.16,3.16*(width/height)/1.08);
+    gl!.depthMask(true);
+    gl!.clear(gl!.COLOR_BUFFER_BIT|gl!.DEPTH_BUFFER_BIT);
+    gl!.disable(gl!.BLEND);
+    gl!.useProgram(surfaceProgram);
+    cameraUniforms(surfaceProgram!,w,h,scale);
+    attrs(surfaceProgram!,surfaceBuffer!,36,[["aPosition",3,0],["aNormal",3,12],["aColor",3,24]]);
+    gl!.bindBuffer(gl!.ELEMENT_ARRAY_BUFFER,indices);
+    gl!.enable(gl!.POLYGON_OFFSET_FILL); gl!.polygonOffset(1,1);
+    gl!.drawElements(gl!.TRIANGLES,scene.indices.length,gl!.UNSIGNED_SHORT,0);
+    gl!.disable(gl!.POLYGON_OFFSET_FILL);
+    gl!.enable(gl!.BLEND);
+    gl!.blendFuncSeparate(gl!.SRC_ALPHA,gl!.ONE,gl!.ONE,gl!.ONE_MINUS_SRC_ALPHA);
+    gl!.depthMask(false);
+    gl!.useProgram(lightProgram);
+    cameraUniforms(lightProgram!,w,h,scale);
+    gl!.uniform1f(uniform(lightProgram!,"uDpr"),dpr);
+    gl!.uniform1f(uniform(lightProgram!,"uPointScale"),Math.max(.78,Math.min(1.3,width/520)));
+    const layout:[string,number,number][]=[["aPosition",3,0],["aColor",3,12],["aAlpha",1,24],["aSize",1,28]];
+    attrs(lightProgram!,lineBuffer!,32,layout);
+    gl!.uniform1f(uniform(lightProgram!,"uPoint"),0);
+    gl!.drawArrays(gl!.LINES,0,scene.lines.length/8);
+    gl!.uniform1f(uniform(lightProgram!,"uPoint"),1);
+    attrs(lightProgram!,nodeBuffer!,32,layout);
+    gl!.drawArrays(gl!.POINTS,0,scene.nodes.length/8);
+    updatePulses();
+    gl!.bindBuffer(gl!.ARRAY_BUFFER,pulseBuffer);
+    gl!.bufferData(gl!.ARRAY_BUFFER,pulses,gl!.DYNAMIC_DRAW);
+    attrs(lightProgram!,pulseBuffer!,32,layout);
+    gl!.drawArrays(gl!.POINTS,0,pulses.length/8);
+    return true;
   }
-  function animate(now: number) {
-    frame = 0;
-    if (!visible || document.hidden || reducedMotion.matches || unavailable) { last = 0; return; }
-    if (last) {
-      yaw = (yaw + Math.min(now-last,50)*.00044) % (Math.PI*2);
-      pitch = .38 + Math.sin(yaw)*.16;
-    }
-    last = now;
+  function animate(now:number) {
+    frame=0;
+    if(lost||!visible||document.hidden||reduce.matches) { last=0; return; }
+    const dt=last?Math.min(.045,(now-last)/1000):0;
+    last=now;time+=dt;
+    const easing=1-Math.exp(-dt*5);
+    yaw+=(targetYaw-yaw)*easing;pitch+=(targetPitch-pitch)*easing;
     draw();
-    frame = requestAnimationFrame(animate);
+    frame=requestAnimationFrame(animate);
   }
   function sync() {
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0; last = 0;
+    if(frame) cancelAnimationFrame(frame);
+    frame=last=0;
+    if(reduce.matches) { yaw=targetYaw=baseYaw;pitch=targetPitch=basePitch;time=0; }
     draw();
-    if (!reducedMotion.matches && visible && !document.hidden && !unavailable) frame = requestAnimationFrame(animate);
+    if(!reduce.matches&&visible&&!document.hidden&&!lost) frame=requestAnimationFrame(animate);
   }
-  reducedMotion.addEventListener("change",sync);
-  document.addEventListener("visibilitychange",sync);
-  new ResizeObserver(draw).observe(figure);
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(figure);
-  canvas.addEventListener("webglcontextlost",() => {
-    unavailable = true; sync();
-    canvas.hidden = true; poster.hidden = false;
+  // The object never auto-rotates. Small pointer parallax demonstrates depth.
+  figure.addEventListener("pointermove",e=>{
+    if(reduce.matches||!hover.matches) return;
+    const rect=figure.getBoundingClientRect();
+    targetYaw=baseYaw+(e.clientX-rect.left-rect.width/2)/rect.width*.32;
+    targetPitch=basePitch-(e.clientY-rect.top-rect.height/2)/rect.height*.20;
   });
-  sync();
+  figure.addEventListener("pointerleave",()=>{ targetYaw=baseYaw; targetPitch=basePitch; });
+  reduce.addEventListener("change",sync);
+  document.addEventListener("visibilitychange",sync);
+  new ResizeObserver(()=>draw()).observe(figure);
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();},{rootMargin:"80px"}).observe(figure);
+  canvas.addEventListener("webglcontextlost",e=>{
+    e.preventDefault();lost=true;
+    if(frame) cancelAnimationFrame(frame);
+    canvas.hidden=true;poster.hidden=false;
+  });
+  // Only hide the static preview after the renderer has rendered successfully.
+  canvas.hidden=false;
+  if(draw()&&gl.getError()===gl.NO_ERROR) {
+    poster.hidden=true;
+    figure.dataset.rendered="true";
+    sync();
+  } else { canvas.hidden=true;poster.hidden=false;lost=true; }
 }
-

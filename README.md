@@ -22,6 +22,15 @@ The portfolio includes 11 topic areas with 62 chapters, organized in a learning 
 
 This is a static portfolio built with Astro. It does not require an AI API key.
 
+The homepage uses an original, stylized 3D cerebral cortex rendered directly in WebGL. Its folds, synaptic connections, circuit traces and illuminated signal paths all use world-space geometry; the brain does not continuously spin. Pointer movement adds subtle perspective parallax, and reduced-motion preferences are respected. A pre-rendered WebP illustration of the same model is available when WebGL is unavailable. The six project illustrations are independently rendered 3D scenes.
+
+The production build uses the checked-in assets; it does not require Python or any additional graphics packages. To regenerate the artwork locally (optional, with Python, NumPy, Pillow and Node.js installed):
+
+```bash
+python tools/render_neural_preview.py
+python tools/render_project_art.py
+```
+
 Requirements: Node.js 22.12 or later and npm.
 
 ```bash
@@ -45,6 +54,8 @@ npm run preview
 - `src/data/study-courses.json` — course order and lesson IDs
 - `src/layouts/Site.astro` — shared navigation, footer and page metadata
 - `src/styles/site.css` — accessible, responsive site styling
+- `src/scripts/neural-geometry.ts` and `src/scripts/neural-scene.ts` - original 3D geometry and WebGL renderer
+- `tools/render_neural_preview.py` and `tools/render_project_art.py` - reproducible illustration rendering scripts
 - `public/Nithish-Resume.pdf` — resume linked from the portfolio
 
 The production site is hosted at the Vercel URL linked above. For role and project details, see my [GitHub profile](https://github.com/nithishnaidu918) or [LinkedIn](https://www.linkedin.com/in/nithish-naidu-81136735b).
