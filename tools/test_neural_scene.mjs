@@ -1,61 +1,48 @@
-// Browser-independent smoke test of the compiled scene's control flow.
-// This deliberately mocks the WebGL driver; it does not test GPU shader output.
+// Tests the compiled animation logic with instrumented Canvas 2D contexts.
+// The independently rendered WebP is separately verified frame-by-frame.
 import assert from "node:assert/strict";
 import { readdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
-
-const directory=resolve("dist/_astro");
-const file=(await readdir(directory)).find(n=>n.startsWith("NeuralFigure.astro_")&&n.endsWith(".js"));
-assert(file,"Run npm run build first.");
-const angles=[],pulseFrames=[],draws=[];
-const noop=()=>{};
-let currentProgram=0,programId=0;
-const gl={
-  VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,ELEMENT_ARRAY_BUFFER:6,
-  STATIC_DRAW:7,DYNAMIC_DRAW:8,DEPTH_TEST:9,LEQUAL:10,BLEND:11,COLOR_BUFFER_BIT:16,DEPTH_BUFFER_BIT:32,
-  TRIANGLES:12,UNSIGNED_SHORT:13,FLOAT:14,POLYGON_OFFSET_FILL:15,SRC_ALPHA:16,ONE:17,
-  ONE_MINUS_SRC_ALPHA:18,LINES:19,POINTS:20,NO_ERROR:0,
-  createShader:()=>({}),shaderSource:noop,compileShader:noop,getShaderParameter:()=>true,deleteShader:noop,
-  createProgram:()=>({id:++programId}),attachShader:noop,linkProgram:noop,getProgramParameter:()=>true,deleteProgram:noop,
-  createBuffer:()=>({}),bindBuffer:noop,bufferData:(_target,data,usage)=>{if(usage===8)pulseFrames.push(Array.from(data.slice(0,80)));},
-  getUniformLocation:(_p,name)=>name,uniform2f:(n,a,b)=>{if(n==="uAngles")angles.push([a,b]);},
-  uniform1f:noop,getAttribLocation:(_p,n)=>({aPosition:0,aNormal:1,aColor:2,aAlpha:1,aSize:3}[n]??-1),
-  enableVertexAttribArray:noop,vertexAttribPointer:noop,disableVertexAttribArray:noop,
-  clearColor:noop,enable:noop,disable:noop,depthFunc:noop,viewport:noop,depthMask:noop,clear:noop,
-  useProgram:p=>{currentProgram=p.id;},polygonOffset:noop,blendFuncSeparate:noop,
-  drawElements:(_mode,count)=>{assert.equal(currentProgram,1);assert.equal(count,41928*3);draws.push("mesh");},
-  drawArrays:(_mode,_start,count)=>{assert.equal(currentProgram,2);assert(count>0);draws.push("lights");},getError:()=>0
-};
-const handlers=new Map(),canvasHandlers=new Map(),documentHandlers=new Map(),motionHandlers=new Map(),queued=new Map();
-const poster={hidden:false};
-const canvas={hidden:true,clientWidth:640,clientHeight:560,width:0,height:0,getContext:()=>gl,
-  addEventListener:(n,fn)=>canvasHandlers.set(n,fn)};
-const figure={dataset:{},querySelector:s=>s==="canvas"?canvas:poster,
-  addEventListener:(n,fn)=>handlers.set(n,fn),
-  getBoundingClientRect:()=>({left:0,top:0,width:640,height:560})};
-const motion={matches:false,addEventListener:(n,fn)=>motionHandlers.set(n,fn)};
-let requestId=0;
-globalThis.document={hidden:false,querySelector:()=>figure,querySelectorAll:()=>[],addEventListener:(n,fn)=>documentHandlers.set(n,fn)};
-globalThis.window={devicePixelRatio:1,matchMedia:s=>s.includes("reduced-motion")?motion:{matches:true}};
-globalThis.requestAnimationFrame=fn=>{queued.set(++requestId,fn);return requestId;};
+const dir=resolve("dist/_astro"),file=(await readdir(dir)).find(n=>n.startsWith("NeuralFigure.astro_")&&n.endsWith(".js"));
+assert(file,"Build the portfolio before running this check.");
+const frames=[],handler=new Map(),queued=new Map(),docHandler=new Map();
+let basePaints=0,fail=false,arcs=[],rafId=0,intersectionCallback;
+const noop=()=>{},gradient=()=>({addColorStop:noop});
+function context(isLive) {
+  return {
+    setTransform:noop,clearRect:()=>{if(!isLive)basePaints++;},fillRect:noop,createLinearGradient:gradient,createRadialGradient:gradient,
+    beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,fill:noop,stroke:noop,save:noop,restore:noop,clip:noop,
+    arc:(x,y,r)=>{assert(Number.isFinite(x+y+r)&&r>=0);if(isLive)arcs.push([x,y,r]);},
+    drawImage:()=>{if(fail)throw Error("Render failure");if(arcs.length)frames.push(arcs);arcs=[];}
+  };
+}
+const live=context(true),base=context(false);
+const canvas={hidden:true,width:0,height:0,getContext:name=>{assert.equal(name,"2d");return live;}};
+const backup={width:0,height:0,getContext:name=>{assert.equal(name,"2d");return base;}};
+const fallback={hidden:false};
+const stage={getBoundingClientRect:()=>({left:0,top:0,width:690,height:590})};
+const figure={dataset:{},querySelector:s=>s==="canvas"?canvas:s===".model-stage"?stage:fallback,
+  addEventListener:(n,f)=>handler.set(n,f)};
+const mediaHandlers=new Map(),motion={matches:false,addEventListener:(n,f)=>mediaHandlers.set(n,f)};
+globalThis.document={hidden:false,querySelector:()=>figure,createElement:t=>{assert.equal(t,"canvas");return backup;},addEventListener:(n,f)=>docHandler.set(n,f)};
+globalThis.window={devicePixelRatio:1.5,matchMedia:s=>s.includes("reduced-motion")?motion:{matches:true},addEventListener:noop};
+globalThis.requestAnimationFrame=f=>{queued.set(++rafId,f);return rafId;};
 globalThis.cancelAnimationFrame=id=>queued.delete(id);
 globalThis.ResizeObserver=class{observe(){}};
-globalThis.IntersectionObserver=class{observe(){}};
-function tick(t) {const frames=[...queued.values()];queued.clear();for(const fn of frames)fn(t);}
-await import(pathToFileURL(resolve(directory,file)).href);
-assert.equal(figure.dataset.rendered,"true");
-assert.equal(canvas.hidden,false);assert.equal(poster.hidden,true);
-const start=angles.at(-1);
-tick(1000);tick(1016);tick(1032);
-assert.deepEqual(angles.at(-1),start,"Brain must not spin by itself");
-assert.notDeepEqual(pulseFrames.at(-1),pulseFrames[0],"Synaptic signals must move");
-handlers.get("pointermove")({clientX:635,clientY:15});tick(1048);tick(1064);
-assert.notDeepEqual(angles.at(-1),start,"Pointer input should alter perspective");
-motion.matches=true;motionHandlers.get("change")({});
-assert.deepEqual(angles.at(-1),start,"Reduced motion should restore the stable view");
-assert.equal(queued.size,0);
-canvasHandlers.get("webglcontextlost")({preventDefault:noop});
-assert.equal(canvas.hidden,true);assert.equal(poster.hidden,false);
-assert(draws.length>8);
-console.log("PASS: compiled scene initializes, draws all passes, signals move without automatic rotation, pointer parallax responds, reduced motion and context-loss fallback work (mock WebGL).");
+globalThis.IntersectionObserver=class{constructor(fn){intersectionCallback=fn;}observe(){}};
+const tick=t=>{const cbs=[...queued.values()];queued.clear();cbs.forEach(f=>f(t));};
+await import(pathToFileURL(resolve(dir,file)).href);
+assert.equal(figure.dataset.renderer,"canvas2d");assert.equal(canvas.hidden,false);assert.equal(fallback.hidden,true);
+assert(arcs.length>20,"The first frame should already show multiple glowing impulses.");
+tick(1000);tick(1030);tick(1060);tick(1090);
+assert.notDeepEqual(frames.at(-1),frames[0],"The active signal positions must change over time.");
+assert.equal(basePaints,1,"The background should be cached when the camera is stationary.");
+handler.get("pointermove")({clientX:680,clientY:10});tick(1120);tick(1150);
+assert(basePaints>1,"Pointer input must change the scene's 3D projection.");
+intersectionCallback([{isIntersecting:false}]);assert.equal(queued.size,0);
+intersectionCallback([{isIntersecting:true}]);assert(queued.size>0);
+motion.matches=true;mediaHandlers.get("change")();tick(1230);tick(1260);tick(1290);
+assert.notDeepEqual(frames.at(-1),frames.at(-3),"Reduced motion still has gentle firing signals.");
+fail=true;tick(1320);assert(canvas.hidden&&!fallback.hidden);assert.equal(queued.size,0);
+console.log("PASS: Canvas 2D initializes; impulses visibly change positions; cached background, perspective parallax, offscreen pause, reduced-motion firing and animated fallback work.");

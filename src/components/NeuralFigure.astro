@@ -1,55 +1,34 @@
-<figure class="neural-figure" aria-label="Stylized three-dimensional cerebral neural network">
+<figure class="neural-figure" aria-label="Three-dimensional network of firing neurons">
   <div class="model-stage">
-    <div class="ambient" aria-hidden="true"></div>
-    <div class="scan-grid" aria-hidden="true"></div>
-    <img class="model-fallback" src="/art/neural-cortex.webp" width="1280" height="1120" fetchpriority="high" alt="A blue and emerald 3D neural cortex with glowing synapses suspended above a circuit platform." />
-    <canvas hidden role="img" aria-label="A three-dimensional neural cortex. Signals pulse along the cortical connections, and the viewing angle responds to pointer movement."></canvas>
-    <div class="scene-corner tl" aria-hidden="true"></div><div class="scene-corner br" aria-hidden="true"></div>
+    <picture class="neural-fallback">
+      <source media="(prefers-reduced-motion: reduce)" srcset="/art/neuron-firing.webp" />
+      <img src="/art/neuron-firing-animated.webp" width="900" height="770" fetchpriority="high" decoding="async" alt="Electric-blue, cyan and emerald neurons with branching dendrites and luminous impulses traveling between them." />
+    </picture>
+    <canvas hidden role="img" aria-label="An interactive, spatial neuron network. Bright impulses travel along the axons and illuminate neighboring cells, with subtle depth parallax as the cursor moves."></canvas>
+    <div class="edge-light" aria-hidden="true"></div>
   </div>
 </figure>
-
 <style>
-  .neural-figure {
-    min-width:0; position:relative; margin:0; isolation:isolate;
-    width:100%;
-  }
+  .neural-figure {position:relative;isolation:isolate;min-width:0;width:100%;margin:0;}
   .model-stage {
-    aspect-ratio:1.143; position:relative; display:grid; place-items:center; isolation:isolate;
-    border-radius:28px; overflow:hidden;
-    background:
-      radial-gradient(ellipse at 53% 48%,#153b5579 0%,#0d203968 42%,transparent 75%),
-      linear-gradient(145deg,#0e1d2f89,#05121b30 52%,#12253a6c);
-    border:1px solid #79b9d12b;
-    box-shadow:inset 0 1px #bcf0ff13, inset 0 0 70px #11283f40, 0 24px 80px #010b1a66;
+    position:relative;aspect-ratio:900/770;overflow:hidden;isolation:isolate;border-radius:24px;
+    background:radial-gradient(ellipse at 25% 35%,#17335c 0%,#071421 48%,#07111c 84%);
+    border:1px solid #74b5db27;
+    box-shadow:0 26px 100px #000a,0 0 48px #176fb72a,inset 0 1px #9ad6ff17;
   }
-  .ambient {
-    position:absolute; inset:2%; z-index:-1; pointer-events:none;
-    background:radial-gradient(ellipse at 36% 31%,#2964f32b,transparent 65%),
-      radial-gradient(ellipse at 69% 43%,#01dabd1f,transparent 66%);
-    filter:blur(25px);
+  .neural-fallback,canvas,.neural-fallback img {display:block;position:absolute;inset:0;width:100%;height:100%;}
+  .neural-fallback img {object-fit:cover;}
+  .neural-fallback[hidden],canvas[hidden] {display:none;}
+  canvas {pointer-events:none;}
+  .edge-light {
+    position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    box-shadow:inset 0 0 48px #05101f63,inset 0 1px #99ceff14;
+    background:radial-gradient(ellipse at 50% 45%,transparent 48%,#06111d3b 100%);
   }
-  .scan-grid {
-    position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.6;
-    background-image:radial-gradient(#8dc5e22a .7px,transparent .7px);
-    background-size:18px 18px;
-    mask-image:radial-gradient(ellipse at 60% 48%,#000 10%,transparent 80%);
-  }
-  img,canvas { position:absolute; inset:0; display:block; width:100%; height:100%; }
-  img { object-fit:contain; }
-  canvas { pointer-events:none; }
-  [hidden] { display:none; }
-  .scene-corner { width:30px;height:30px;position:absolute;pointer-events:none;border:1px solid #77e8da69; }
-  .tl { top:16px;left:16px;border-right:0;border-bottom:0;border-radius:11px 0 0 0; }
-  .br { bottom:16px;right:16px;border-left:0;border-top:0;border-radius:0 0 11px 0; }
-  @media(max-width:620px) {
-    .model-stage { border-radius:20px; }
-    .scene-corner {width:24px;height:24px;}
-    .tl {top:11px;left:11px;} .br {bottom:11px;right:11px;}
-  }
+  @media(max-width:620px) {.model-stage{border-radius:18px;}}
 </style>
-
 <script>
   import { mountNeuralScene } from "../scripts/neural-scene";
-  const figure = document.querySelector<HTMLElement>(".neural-figure");
-  if (figure) mountNeuralScene(figure);
+  const figure=document.querySelector<HTMLElement>(".neural-figure");
+  if(figure)mountNeuralScene(figure);
 </script>

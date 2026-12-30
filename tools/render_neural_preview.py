@@ -1,125 +1,139 @@
-"""Render the same authored 3D geometry as the browser, for devices without WebGL.
-Run from the portfolio root with Python, numpy, Pillow and Node.js 22+.
-No image source or web access is required.
+"""Original procedural 3D neuron scene: render a still and seamless animated fallback.
+Uses the exact world-space geometry authored for the live Canvas 2D renderer.
+Requires Node.js 22+, Python, NumPy and Pillow. No internet or AI API is required.
 """
-import json
-import math
 from pathlib import Path
-import subprocess
+import json, math, subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-ROOT = Path(__file__).resolve().parents[1]
-js = """
-import {makeNeuralGeometry} from './src/scripts/neural-geometry.ts';
+ROOT=Path(__file__).resolve().parents[1]
+W,H=900,770
+N=48
+TAU=math.pi*2
+source="""
+import {makeNeuralGeometry,project,BASE_CAMERA} from './src/scripts/neural-geometry.ts';
 const g=makeNeuralGeometry();
-console.log(JSON.stringify({surface:Array.from(g.surface),indices:Array.from(g.indices),
- lines:Array.from(g.lines),nodes:Array.from(g.nodes),paths:g.paths}));
+const p=p=>project(p,900,770,BASE_CAMERA);
+console.log(JSON.stringify({cells:g.cells.map(c=>({...c,point:p(c.p)})),
+fibers:g.fibers.map(f=>({...f,points:f.points.map(p)})),dust:g.dust.map(d=>({...d,point:p(d.p)}))}));
 """
-data = json.loads(subprocess.check_output(["node","--experimental-strip-types",
-    "--input-type=module","-e",js], cwd=ROOT, text=True))
-W,H=1280,1120
-ASPECT=W/H
-SCALE=3.16
-YAW,PITCH=-.53,.25
+data=json.loads(subprocess.check_output(["node","--experimental-strip-types","--input-type=module","-e",source],cwd=ROOT,text=True))
+cells=data["cells"];fibers=data["fibers"];dust=data["dust"]
+ICE=np.array([172,242,255],float)
+Y,X=np.mgrid[0:H,0:W]
+def glow_array(x,y,r):
+    if r<=0:return np.zeros((H,W))
+    return np.maximum(0,1-((X-x)**2+(Y-y)**2)**.5/r)**2.75
+bg=np.zeros((H,W,3),np.float32)
+bg[:]=[5,15,27]
+for x,y,r,color,opacity in [(W*.23,H*.26,W*.65,[35,83,220],.27),(W*.78,H*.62,W*.60,[10,121,105],.24),(W*.48,H*.44,W*.74,[32,48,111],.12)]:
+    bg+=glow_array(x,y,r)[...,None]*np.array(color)*opacity
+base=Image.fromarray(np.uint8(np.clip(bg,0,255))).convert("RGB"); d=ImageDraw.Draw(base,"RGBA")
 
-def rotate(p):
-    p=np.asarray(p,dtype=float); x,y,z=p[...,0],p[...,1],p[...,2]
-    c,s=math.cos(YAW),math.sin(YAW)
-    x,z=c*x+s*z,-s*x+c*z
-    c,s=math.cos(PITCH),math.sin(PITCH)
-    return np.stack((x,c*y-s*z,s*y+c*z),axis=-1)
+def rgba(color,a=1):
+    return (*[int(max(0,min(255,x))) for x in color],int(max(0,min(1,a))*255))
+def mix(a,b,t):return np.array(a)*(1-t)+np.array(b)*t
+def xy(point):return (point["x"],point["y"])
+def draw_glow(im,x,y,r,c,alpha):
+    if r<.5 or alpha<=0:return
+    x0=max(0,math.floor(x-r));y0=max(0,math.floor(y-r));x1=min(W,math.ceil(x+r));y1=min(H,math.ceil(y+r))
+    if x0>=x1 or y0>=y1:return
+    yy,xx=np.mgrid[y0:y1,x0:x1]
+    mask=np.maximum(0,1-((xx-x)**2+(yy-y)**2)**.5/r)**2.6*alpha
+    old=np.asarray(im.crop((x0,y0,x1,y1)),dtype=float)
+    pixels=np.clip(old+np.asarray(c)[None,None,:]*mask[...,None],0,255).astype(np.uint8)
+    im.paste(Image.fromarray(pixels),(x0,y0))
+def line(p,color,width,alpha,drawer):
+    if len(p)<2 or alpha<=0:return
+    drawer.line([xy(a) for a in p],fill=rgba(color,alpha),width=max(1,round(width)),joint="curve")
+for item in dust:
+    p=item["point"];r=item["radius"]*p["scale"]
+    draw_glow(base,p["x"],p["y"],max(1.8,r*3.8),item["color"],.23)
+    rr=max(.5,r*.50)
+    d.ellipse((p["x"]-rr,p["y"]-rr,p["x"]+rr,p["y"]+rr),fill=rgba(item["color"],.45))
 
-def project(p):
-    p=rotate(p); d=6.6-p[...,2]
-    return np.stack(((SCALE*p[...,0]/ASPECT/d+1)*W/2,
-                     (1-SCALE*(p[...,1]+.10)/d)*H/2,p[...,2]),axis=-1)
+def draw_fiber(f):
+    pts=f["points"];depth=sum(p["z"] for p in pts)/len(pts)
+    a=f["alpha"]*max(.42,min(1.1,(depth+4.3)/5))
+    w=max(.55,f["width"]*(pts[0]["scale"]+pts[-1]["scale"])/2)
+    line(pts,f["color"],w*4.4,a*.09,d)
+    line(pts,f["color"],w*1.75,a*.28,d)
+    line(pts,mix(f["color"],ICE,.15),w*.69,a*.76,d)
+def draw_cell(item):
+    p=item["point"];x,y=p["x"],p["y"];r=item["radius"]*p["scale"];c=np.array(item["color"])
+    a=max(.5,min(1,(p["z"]+4.5)/5))
+    draw_glow(base,x,y,r*2.9,c,.34*a)
+    poly=[]
+    for i in range(56):
+        t=i*TAU/56;edge=r*(1+.11*math.sin(t*3+item["phase"]*TAU)+.065*math.cos(t*6-item["phase"]*TAU)+.047*math.sin(t*9+item["phase"]*4))
+        poly.append((x+math.cos(t)*edge*1.1,y+math.sin(t)*edge*.87))
+    x0=max(0,int(x-r*1.4));x1=min(W,int(x+r*1.4+1));y0=max(0,int(y-r*1.4));y1=min(H,int(y+r*1.4+1))
+    if x0>=x1 or y0>=y1:return
+    mask=Image.new("L",(x1-x0,y1-y0));ImageDraw.Draw(mask).polygon([(u-x0,v-y0) for u,v in poly],fill=255)
+    yy,xx=np.mgrid[y0:y1,x0:x1]
+    radial=np.clip(np.sqrt(((xx-x+r*.16)/(r*1.18))**2+((yy-y+r*.12)/(r*.98))**2),0,1)
+    colors=[mix(c,ICE,.66),c,mix(c,[13,31,60],.68),[8,22,42],mix(c,[8,22,42],.25)]
+    stops=[0,.24,.55,.84,1]
+    texture=.91+.09*np.sin(xx*.35+yy*.24+np.sin(xx*.09))*np.cos(yy*.29)
+    pixels=np.stack([np.interp(radial,stops,[v[k] for v in colors]) for k in range(3)],-1)*texture[...,None]
+    base.paste(Image.fromarray(np.uint8(np.clip(pixels,0,255))),(x0,y0),mask)
+    dr=ImageDraw.Draw(base,"RGBA");dr.line(poly+[poly[0]],fill=rgba(c,.83*a),width=max(1,round(r*.036)),joint="curve")
+    for i in range(9):
+        theta=(i/9+item["phase"])*TAU
+        points=[(x+math.cos(theta+t*.42)*r*(.23+t*.71),y+math.sin(theta+t*.42)*r*(.18+t*.60)) for t in np.linspace(0,1,12)]
+        dr.line(points,fill=rgba(c,.28*a),width=1)
+    draw_glow(base,x-r*.16,y-r*.12,r*.90,c,.5*a)
+    draw_glow(base,x-r*.16,y-r*.12,r*.42,ICE,.77*a)
+    cr=max(1,r*.105);dr.ellipse((x-r*.16-cr,y-r*.12-cr,x-r*.16+cr,y-r*.12+cr),fill=rgba([238,255,255],.85*a))
+layers=[(sum(p["z"] for p in f["points"])/len(f["points"]),0,f) for f in fibers]+[(c["point"]["z"],1,c) for c in cells]
+for _,kind,item in sorted(layers,key=lambda q:q[0]):
+    if kind:draw_cell(item)
+    else:draw_fiber(item)
 
-def unit(p):
-    return p/np.maximum(np.linalg.norm(p,axis=-1,keepdims=True),1e-8)
+def path_point(points,t):
+    v=max(0,min(1,t))*(len(points)-1);i=min(len(points)-2,int(v));k=v-i
+    return {key:points[i][key]+(points[i+1][key]-points[i][key])*k for key in ("x","y","z","scale")}
+def frame(time):
+    im=base.copy();dr=ImageDraw.Draw(im,"RGBA")
+    light=Image.new("RGBA",(W,H));lightdraw=ImageDraw.Draw(light)
+    energy=[0.0]*len(cells)
+    for f in fibers:
+        if not f["active"]:continue
+        pts=f["points"];axon=f["type"]=="axon"
+        speed=2 if axon and (f["source"]+f["target"])%3==0 else 1
+        t=(time/4.8*speed+f["phase"])%1
+        count=2 if axon and (f["source"]+f["target"])%2==0 else 1
+        for n in range(count):
+            progress=(t+n*.48)%1;p=path_point(pts,progress)
+            r=max(2.7,min(7,p["scale"]*.039)) if axon else max(1.15,p["scale"]*.014)
+            tint=mix(f["color"],ICE,.25) if axon else f["color"];tail=.19 if axon else .23
+            for i in range(10-1,-1,-1):
+                q0=max(0,progress-tail*(i+1)/10);q1=max(0,progress-tail*i/10)
+                if q0==q1:continue
+                s=(1-i/10)**1.7;a=path_point(pts,q0);b=path_point(pts,q1)
+                line([a,b],tint,r*3.0*s,.42*s,lightdraw)
+                line([a,b],mix(tint,ICE,.66),r*.95*s,.92*s,dr)
+            x,y=p["x"],p["y"]
+            rr=r*2.2;lightdraw.ellipse((x-rr,y-rr,x+rr,y+rr),fill=rgba(tint,.76))
+            cr=max(.9,r*.47);dr.ellipse((x-cr,y-cr,x+cr,y+cr),fill=rgba([236,255,255],.99))
+            if axon:
+                arr=max(0,(progress-.83)/.17);dep=max(0,1-progress/.12)
+                energy[f["target"]]=max(energy[f["target"]],arr*arr*(3-2*arr))
+                energy[f["source"]]=max(energy[f["source"]],dep*dep*(3-2*dep)*.62)
+    for c in cells:
+        p=c["point"];r=c["radius"]*p["scale"];power=energy[c["id"]]*.65+.14*(.5+.5*math.sin(time*TAU/4.8+c["phase"]*TAU))
+        if power>.08:
+            draw_glow(im,p["x"],p["y"],r*(1.9+power*.7),c["color"],power*.57)
+            draw_glow(im,p["x"]-r*.16,p["y"]-r*.12,r*.70,ICE,power*.74)
+    # Add bloom without a full-screen flash.
+    lb=np.asarray(light.filter(ImageFilter.GaussianBlur(4)),dtype=np.float32)
+    rgb=np.asarray(im,dtype=np.float32)
+    rgb=np.clip(rgb+lb[...,:3]*(lb[...,3:4]/255)*1.55,0,255)
+    return Image.fromarray(rgb.astype(np.uint8))
 
-def shade(p,n,c):
-    p=rotate(p); n=unit(rotate(n)); view=unit(np.array([0,0,6.6])-p)
-    key=unit(np.array([-.7,1,1])); fill=unit(np.array([.9,.25,.2]))
-    dp=lambda a,b:np.maximum(np.sum(a*b,axis=-1,keepdims=True),0)
-    diffuse=dp(n,key); bounce=dp(n,fill)
-    rim=(1-dp(n,view))**2.4
-    gloss=dp(n,unit(key+view))**20
-    glint=dp(n,unit(fill+view))**35
-    return np.clip(np.array([.012,.027,.044])+c*(.045+.21*diffuse+.10*bounce)
-        +c*rim*.48+np.array([.43,.73,.93])*gloss*.45
-        +np.array([.38,1,.78])*glint*.4,0,1)*255
-
-vertices=np.array(data["surface"]).reshape(-1,9)
-tris=np.array(data["indices"]).reshape(-1,3)
-coords=project(vertices[:,:3])
-colors=shade(vertices[:,:3],vertices[:,3:6],vertices[:,6:9])
-depth=np.full((H,W),-np.inf,dtype=np.float32)
-rgb=np.zeros((H,W,3),dtype=np.float32)
-alpha=np.zeros((H,W),dtype=np.float32)
-for tri in tris:
-    pts=coords[tri]
-    x0=max(0,int(np.floor(pts[:,0].min()))); x1=min(W-1,int(np.ceil(pts[:,0].max())))
-    y0=max(0,int(np.floor(pts[:,1].min()))); y1=min(H-1,int(np.ceil(pts[:,1].max())))
-    if x0>x1 or y0>y1: continue
-    a,b,c=pts
-    den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1])
-    if abs(den)<1e-8: continue
-    yy,xx=np.mgrid[y0:y1+1,x0:x1+1]; xx=xx+.5; yy=yy+.5
-    wa=((b[1]-c[1])*(xx-c[0])+(c[0]-b[0])*(yy-c[1]))/den
-    wb=((c[1]-a[1])*(xx-c[0])+(a[0]-c[0])*(yy-c[1]))/den
-    wc=1-wa-wb
-    z=wa*a[2]+wb*b[2]+wc*c[2]
-    old=depth[y0:y1+1,x0:x1+1]
-    inside=(wa>=-.001)&(wb>=-.001)&(wc>=-.001)&(z>old)
-    if not inside.any(): continue
-    old[inside]=z[inside]
-    tint=wa[...,None]*colors[tri[0]]+wb[...,None]*colors[tri[1]]+wc[...,None]*colors[tri[2]]
-    rgb[y0:y1+1,x0:x1+1][inside]=tint[inside]
-    alpha[y0:y1+1,x0:x1+1][inside]=255
-
-# Depth-aware additive lines and glowing nodes, as in the live rendering.
-layer=Image.new("RGBA",(W,H)); pens=ImageDraw.Draw(layer)
-def visible(p,tolerance=.028):
-    x,y,z=p; ix=int(round(x)); iy=int(round(y))
-    return 0<=ix<W and 0<=iy<H and z>=depth[iy,ix]-tolerance
-def color(c,a):
-    return (*[int(min(255,max(0,v*255))) for v in c],int(min(255,max(0,a*255))))
-lines=np.array(data["lines"]).reshape(-1,2,8)
-for seg in lines:
-    p,q=project(seg[:,:3])
-    n=max(2,int(np.linalg.norm(p[:2]-q[:2])/2.3)+1)
-    samples=np.linspace(p,q,n)
-    rgba=color(seg[0,3:6],seg[0,6]*.9)
-    for a,b in zip(samples[:-1],samples[1:]):
-        if visible((a+b)/2.0):
-            pens.line((tuple(a[:2]),tuple(b[:2])),fill=rgba,width=1)
-pointlayer=Image.new("RGBA",(W,H)); pen=ImageDraw.Draw(pointlayer)
-nodes=np.array(data["nodes"]).reshape(-1,8)
-def node(p,c,a,size):
-    if not visible(p,.038): return
-    x,y,z=p
-    r=max(1.3,size*W/640*6.6/(6.6-z)*.35)
-    pen.ellipse((x-r,y-r,x+r,y+r),fill=color(c,a*.70))
-    core=max(.6,r*.35)
-    pen.ellipse((x-core,y-core,x+core,y+core),fill=color(np.array(c)*.38+.62,a))
-for n in nodes: node(project(n[:3]),n[3:6],n[6],n[7])
-for path in data["paths"]:
-    points=np.array(path["points"])
-    pos=path["offset"]*(len(points)-1)
-    i=min(len(points)-2,int(pos))
-    p=points[i]+(points[i+1]-points[i])*(pos-i)
-    node(project(p),path["color"],1,8.2)
-def add_layer(img,mult=1):
-    data=np.asarray(img).astype(np.float32)
-    a=data[...,3:4]/255
-    global rgb,alpha
-    rgb=np.clip(rgb+data[...,:3]*a*mult,0,255)
-    alpha=np.clip(alpha+data[...,3]*mult,0,255)
-add_layer(layer)
-add_layer(pointlayer.filter(ImageFilter.GaussianBlur(5)),.65)
-add_layer(pointlayer)
-rgba=np.dstack((rgb,alpha)).astype(np.uint8)
-# WebP keeps transparency and provides a fast first-paint fallback.
-Image.fromarray(rgba).save(ROOT/"public"/"art"/"neural-cortex.webp",quality=91,method=6)
-print(f"Rendered {len(tris):,} triangles, {len(lines):,} neural/circuit lines and {len(nodes):,} nodes.")
+images=[frame(i/N*4.8) for i in range(N)]
+dest=ROOT/"public"/"art"
+images[0].save(dest/"neuron-firing.webp",quality=91,method=6)
+images[0].save(dest/"neuron-firing-animated.webp",save_all=True,append_images=images[1:],duration=100,loop=0,quality=83,method=4,minimize_size=True)
+print(f"Rendered {len(cells)} spatial neurons, {len(fibers)} branching paths, {N} animation frames; {(dest/'neuron-firing-animated.webp').stat().st_size/1024:.0f} KiB.")
