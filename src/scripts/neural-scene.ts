@@ -2,7 +2,7 @@ import { planFiringWave, makeNeuralGeometry, project, pathPoint, mixColor, BASE_
   type V3, type Camera, type Cell, type Fiber, type RGB, type ScreenPoint } from "./neural-geometry";
 
 type ProjectedFiber={fiber:Fiber;points:ScreenPoint[];depth:number};
-type ProjectedCell={cell:Cell;point:ScreenPoint};
+type ProjectedCell={cell:Cell;point:ScreenPoint;roots:ScreenPoint[]};
 type ProjectedScene={fibers:ProjectedFiber[];cells:ProjectedCell[]};
 const TAU=Math.PI*2;
 const rgba=(c:RGB,a:number)=>`rgba(${c[0]},${c[1]},${c[2]},${Math.max(0,Math.min(1,a))})`;
@@ -25,57 +25,112 @@ function trace(ctx:CanvasRenderingContext2D,points:ScreenPoint[],color:RGB,width
   for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
   ctx.strokeStyle=rgba(color,alpha);ctx.lineWidth=Math.max(.35,width);ctx.stroke();
 }
+// Reuse the opposite edge while tracing each tapered branch.
+let edgeBuffer=new Float32Array(0);
 function drawFiber(ctx:CanvasRenderingContext2D,f:ProjectedFiber) {
   const {fiber,points}=f;
   const depth=Math.max(.42,Math.min(1.1,(f.depth+4.3)/5));
   const w= Math.max(.48,fiber.width*(points[0].scale+points.at(-1)!.scale)*.5);
   const alpha=fiber.alpha*depth;
-  // The broad shadow is a light sheath; the thin bright core resembles an axon.
   trace(ctx,points,fiber.color,w*3.4,alpha*.095);
-  trace(ctx,points,fiber.color,w*1.55,alpha*.25);
-  trace(ctx,points,mixColor(fiber.color,ICE,.18),w*.65,alpha*.72);
-}
-function somaOutline(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,phase:number) {
-  ctx.beginPath();
-  for(let i=0;i<=56;i++) {
-    const a=i*TAU/56;
-    const edge=r*(1+.11*Math.sin(a*3+phase*TAU)+.065*Math.cos(a*6-phase*TAU)+.047*Math.sin(a*9+phase*4));
-    const sx=x+Math.cos(a)*edge*1.10,sy=y+Math.sin(a)*edge*.87;
-    if(i===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy);
+  if(fiber.type==="axon") {
+    trace(ctx,points,fiber.color,w*1.55,alpha*.25);
+    trace(ctx,points,mixColor(fiber.color,ICE,.18),w*.65,alpha*.72);
+    return;
   }
-  ctx.closePath();
+
+  // A tapered sheath follows the local normal on each side of the branch.
+  const last=points.length-1;
+  ctx.beginPath();
+  if(edgeBuffer.length<points.length*2)edgeBuffer=new Float32Array(points.length*2);
+  for(let i=0;i<=last;i++) {
+    const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(last,i+1)];
+    const dx=b.x-a.x,dy=b.y-a.y,t=i/last;
+    const flare=fiber.order===0?2.7*(1-t)**5:0;
+    const width=w*(flare+.74-.53*t+.08*Math.sin(i*1.7+fiber.phase*TAU));
+    const scale=width/(Math.sqrt(dx*dx+dy*dy)||1);
+    ctx.lineTo(p.x-dy*scale,p.y+dx*scale);
+    edgeBuffer[i*2]=p.x+dy*scale;
+    edgeBuffer[i*2+1]=p.y-dx*scale;
+  }
+  for(let i=last;i>=0;i--)ctx.lineTo(edgeBuffer[2*i],edgeBuffer[2*i+1]);
+  ctx.closePath();ctx.fillStyle=rgba(fiber.color,alpha*.66);ctx.fill();
+  trace(ctx,points,mixColor(fiber.color,ICE,.55),w*.23,alpha*.85);
+
+  // Short lateral spines with small swollen tips catch the rim light.
+  if(w<1.1)return;
+  ctx.beginPath();
+  for(let i=3;i<last;i+=3) {
+    const p=points[i],q=points[i+1];
+    const angle=Math.atan2(q.y-p.y,q.x-p.x)+Math.sign(Math.sin(i*1.6+fiber.phase*TAU))*1.24;
+    const length=w*(1.1+1.4*Math.abs(Math.sin(i+fiber.phase*9)));
+    const x=p.x+length*Math.cos(angle),y=p.y+length*Math.sin(angle);
+    ctx.moveTo(p.x,p.y);ctx.lineTo(x,y);
+    ctx.arc(x,y,Math.max(.5,w*.23),0,TAU);
+  }
+  ctx.strokeStyle=rgba(fiber.color,alpha*.68);ctx.lineWidth=Math.max(.5,w*.16);ctx.stroke();
 }
+
 function drawCell(ctx:CanvasRenderingContext2D,item:ProjectedCell) {
-  const {cell,point:p}=item, r=cell.radius*p.scale, c=cell.color;
-  const a=Math.max(.48,Math.min(1,(p.z+4.5)/5.0));
+  const {cell,point:p,roots}=item, r=cell.radius*p.scale, c=cell.color;
+  const a=Math.max(.48,Math.min(1,(p.z+4.5)/5));
   ctx.save();
   ctx.globalCompositeOperation="screen";
   glow(ctx,p.x,p.y,r*2.75,c,.30*a);
   ctx.globalCompositeOperation="source-over";
-  somaOutline(ctx,p.x,p.y,r,cell.phase);
-  const body=ctx.createRadialGradient(p.x-r*.23,p.y-r*.25,r*.05,p.x,p.y,r*1.22);
-  body.addColorStop(0,rgba(mixColor(c,ICE,.57),.96*a));
-  body.addColorStop(.24,rgba(c,.87*a));
-  body.addColorStop(.55,rgba(mixColor(c,[12,35,71],.65),.9*a));
-  body.addColorStop(.84,rgba([7,19,39],.91*a));
-  body.addColorStop(1,rgba(c,.60*a));
-  ctx.fillStyle=body;ctx.fill();
-  ctx.lineWidth=Math.max(.7,r*.039);ctx.strokeStyle=rgba(c,.84*a);ctx.stroke();
-  // Fine intraneuronal filaments give the membrane texture and depth.
-  ctx.save();ctx.clip();ctx.globalCompositeOperation="screen";
-  for(let i=0;i<10;i++) {
-    const theta=(i/10+cell.phase)*TAU;
-    ctx.beginPath();
-    ctx.moveTo(p.x+Math.cos(theta)*r*.20,p.y+Math.sin(theta)*r*.18);
-    ctx.quadraticCurveTo(p.x+Math.cos(theta+.5)*r*.62,p.y+Math.sin(theta+.5)*r*.48,
-      p.x+Math.cos(theta)*r*1.1,p.y+Math.sin(theta)*r*.88);
-    ctx.strokeStyle=rgba(c,.34*a);ctx.lineWidth=Math.max(.45,r*.026);ctx.stroke();
+
+  // Stretch the membrane toward the actual dendrite roots in projection.
+  const angles=roots.map(q=>Math.atan2(q.y-p.y,q.x-p.x));
+  ctx.beginPath();
+  for(let i=0;i<112;i++) {
+    const theta=i*TAU/112;
+    let lobe=0;
+    for(const angle of angles) {
+      const d=1-Math.cos(theta-angle);
+      lobe=Math.max(lobe,.63/(1+115*d));
+    }
+    const edge=r*(.62+lobe+.085*Math.sin(theta*3+cell.phase*TAU)+.035*Math.cos(theta*7));
+    ctx.lineTo(p.x+Math.cos(theta)*edge,p.y+Math.sin(theta)*edge);
   }
-  glow(ctx,p.x-r*.16,p.y-r*.12,r*.86,c,.51*a);
-  glow(ctx,p.x-r*.16,p.y-r*.12,r*.39,ICE,.80*a);
-  ctx.fillStyle=rgba([234,255,255],.9*a);
-  ctx.beginPath();ctx.arc(p.x-r*.15,p.y-r*.12,Math.max(1,r*.10),0,TAU);ctx.fill();
-  ctx.restore();ctx.restore();
+  ctx.closePath();
+  const body=ctx.createRadialGradient(p.x-r*.24,p.y-r*.32,r*.04,p.x,p.y,r*1.24);
+  body.addColorStop(0,rgba(mixColor(c,ICE,.45),.97*a));
+  body.addColorStop(.27,rgba(c,.87*a));
+  body.addColorStop(.61,rgba(mixColor(c,[5,18,39],.76),.97*a));
+  body.addColorStop(1,rgba(c,.54*a));
+  ctx.fillStyle=body;ctx.fill();
+  ctx.lineWidth=Math.max(.6,r*.023);ctx.strokeStyle=rgba(mixColor(c,ICE,.38),.77*a);ctx.stroke();
+  ctx.clip();ctx.globalCompositeOperation="screen";
+  for(const q of roots) {
+    const dx=q.x-p.x,dy=q.y-p.y;
+    ctx.beginPath();
+    for(const offset of [-.21,.07,.29]) {
+      ctx.moveTo(p.x-dy*offset,p.y+dx*offset);
+      ctx.quadraticCurveTo(p.x+dx*.56-dy*offset,p.y+dy*.56+dx*offset,q.x,q.y);
+    }
+    ctx.strokeStyle=rgba(c,.36*a);ctx.lineWidth=Math.max(.45,r*.014);ctx.stroke();
+  }
+  // Stable granules in the cytoplasm, with a denser band around the nucleus.
+  ctx.beginPath();
+  for(let i=0;i<(r>24?94:32);i++) {
+    const theta=i*2.4+cell.phase*TAU,dist=r*(.29+.64*((i*.754)%1)**2);
+    const x=p.x+Math.cos(theta)*dist,y=p.y+Math.sin(theta)*dist;
+    const size=Math.max(.36,r*(.006+.018*((i*.37)%1)));
+    ctx.moveTo(x+size,y);ctx.arc(x,y,size,0,TAU);
+  }
+  ctx.fillStyle=rgba(ICE,.47*a);ctx.fill();
+  const x=p.x-r*.12,y=p.y-r*.08;
+  glow(ctx,x,y,r*.79,c,.46*a);
+  ctx.globalCompositeOperation="source-over";
+  const nucleus=ctx.createRadialGradient(x-r*.11,y-r*.12,0,x,y,r*.32);
+  nucleus.addColorStop(0,rgba(ICE,.92*a));
+  nucleus.addColorStop(.32,rgba(c,.94*a));
+  nucleus.addColorStop(.82,rgba([4,23,49],.97*a));
+  nucleus.addColorStop(1,rgba(c,.88*a));
+  ctx.beginPath();ctx.arc(x,y,r*.32,0,TAU);ctx.fillStyle=nucleus;ctx.fill();
+  ctx.globalCompositeOperation="screen";
+  glow(ctx,x-r*.11,y-r*.12,r*.19,ICE,.92*a);
+  ctx.restore();
 }
 function drawBackdrop(ctx:CanvasRenderingContext2D,w:number,h:number) {
   ctx.clearRect(0,0,w,h);
@@ -114,7 +169,10 @@ function drawNetwork(ctx:CanvasRenderingContext2D,w:number,h:number,camera:Camer
     const points=fiber.points.map(movingPoint);
     return {fiber,points,depth:points.reduce((sum,p)=>sum+p.z,0)/points.length};
   });
-  const cells=art.cells.map(cell=>({cell,point:movingPoint(cell.p)}));
+  const cells:ProjectedCell[]=art.cells.map(cell=>({cell,point:movingPoint(cell.p),roots:[]}));
+  for(const {fiber,points} of fibers) {
+    if(fiber.order===0)cells[fiber.source].roots.push(pathPoint(points,.2));
+  }
   const layers=[...fibers.map(obj=>({z:obj.depth,f:obj,c:null as ProjectedCell|null})),
     ...cells.map(obj=>({z:obj.point.z,f:null as ProjectedFiber|null,c:obj}))].sort((a,b)=>a.z-b.z);
   for(const layer of layers) {
@@ -161,7 +219,7 @@ function drawSignals(ctx:CanvasRenderingContext2D,scene:ProjectedScene,time:numb
     for(const {fiber,points} of scene.fibers) {
       if(fiber.type==="dendrite") {
         const elapsed=age-wave.arrivals[fiber.source];
-        const fork=fiber.width>.014?0:fiber.width>.008?1:2;
+        const fork=fiber.order??0;
         const progress=(elapsed-fork*.17)/.30;
         if(progress>=0&&progress<1.3) {
           const radius=Math.max(.9,points[0].scale*fiber.width);

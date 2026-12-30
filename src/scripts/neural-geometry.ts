@@ -5,7 +5,7 @@ export type RGB = [number, number, number];
 export type Cell = { id: number; p: V3; radius: number; color: RGB; phase: number };
 export type Fiber = {
   points: V3[]; color: RGB; width: number; alpha: number; phase: number;
-  type: "axon" | "dendrite"; source: number; target: number; active: boolean;
+  order?: number; type: "axon" | "dendrite"; source: number; target: number; active: boolean;
 };
 export type Dust = { p: V3; color: RGB; radius: number; phase: number };
 export const CYAN: RGB=[75,223,255], BLUE: RGB=[53,123,255], MINT: RGB=[66,255,179],
@@ -22,6 +22,8 @@ export function randomSource(seed=781245) {
 }
 function bezier(a:V3,b:V3,c:V3,d:V3,count=22):V3[] {
   return Array.from({length:count+1},(_,i)=>{
+    if(i===0)return a;
+    if(i===count)return d;
     const t=i/count,s=1-t;
     return [0,1,2].map(k=>s*s*s*a[k]+3*s*s*t*b[k]+3*s*t*t*c[k]+t*t*t*d[k]) as V3;
   });
@@ -66,6 +68,7 @@ export function makeNeuralGeometry(viewport?:[number,number]) {
   }
   const cells:Cell[]=entries.map(([p,radius,color],id)=>({id,p,radius,color,phase:rand()}));
   const fibers:Fiber[]=[];
+  const detail=randomSource(5621);
   // Organic branching dendrites, with two asymmetric forks at each division.
   function branch(cell:Cell,start:V3,direction:V3,length:number,width:number,depth:number,alpha:number) {
     const dir=norm(direction);
@@ -75,7 +78,15 @@ export function makeNeuralGeometry(viewport?:[number,number]) {
       add(add(start,mul(dir,length*.30)),mul(perpendicular,(rand()-.5)*length*.45)),
       add(add(start,mul(dir,length*.72)),mul(perpendicular,(rand()-.5)*length*.43)),
       end,10+depth*3);
-    fibers.push({points:curve,color:mixColor(cell.color,ICE,.12+rand()*.28),width,alpha,
+    // Irregular bends are fixed in world space. Forks inherit the displaced junction.
+    const order=(cell.id<3?2:1)-depth;
+    const phase=detail()*TAU;
+    for(let i=1;i<curve.length-1;i++) {
+      const t=i/(curve.length-1);
+      const offset=Math.sin(Math.PI*t)*length*(.034*Math.sin(t*11+phase)+.021*(detail()-.5));
+      curve[i]=add(curve[i],mul(perpendicular,offset));
+    }
+    fibers.push({order,points:curve,color:mixColor(cell.color,ICE,.12+rand()*.28),width,alpha,
       type:"dendrite",source:cell.id,target:-1,phase:rand(),active:depth===2&&rand()>.49});
     if(depth===0) return;
     const angle=Math.atan2(dir[1],dir[0]);
