@@ -38,6 +38,11 @@ assert(arcs.length>20,"The first frame should already show multiple glowing impu
 tick(1000);tick(1030);tick(1060);tick(1090);
 assert.notDeepEqual(frames.at(-1),frames[0],"The active signal positions must change over time.");
 assert.equal(basePaints,1,"The background should be cached when the camera is stationary.");
+globalThis.Element=class {};
+const beforeClick=arcs.length;
+handler.get("click")({clientX:110,clientY:250,detail:1});
+tick(1105);tick(1115);
+assert(arcs.length!==beforeClick,"A click should change the active pulse count.");
 handler.get("pointermove")({clientX:680,clientY:10});tick(1120);tick(1150);
 assert(basePaints>1,"Pointer input must change the scene's 3D projection.");
 intersectionCallback([{isIntersecting:false}]);assert.equal(queued.size,0);

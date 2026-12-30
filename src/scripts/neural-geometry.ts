@@ -143,3 +143,36 @@ export function pathPoint(points:ScreenPoint[],t:number):ScreenPoint {
   const a=points[i],b=points[i+1];
   return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,z:a.z+(b.z-a.z)*k,scale:a.scale+(b.scale-a.scale)*k};
 }
+
+// Propagate over the actual 3D paths. Arrival times stay stable as the
+// viewer moves, even when a connection is foreshortened by perspective.
+export function planFiringWave(network:NeuralGeometry,origin:number) {
+  const arrivals=network.cells.map(c=>c.id===origin?0:Infinity);
+  const routes=network.fibers.flatMap((fiber,index)=>{
+    if(fiber.type!=="axon")return [];
+    const length=fiber.points.reduce((sum,p,i,pts)=>
+      i?sum+Math.hypot(...sub(p,pts[i-1])):sum,0);
+    return [{index,a:fiber.source,b:fiber.target,duration:.30+.13*length}];
+  });
+  for(let hop=0;hop<network.cells.length;hop++) {
+    let changed=false;
+    for(const {a,b,duration} of routes) {
+      if(arrivals[b]>arrivals[a]+duration) {arrivals[b]=arrivals[a]+duration;changed=true;}
+      if(arrivals[a]>arrivals[b]+duration) {arrivals[a]=arrivals[b]+duration;changed=true;}
+    }
+    if(!changed)break;
+  }
+  const pulses=routes.map(({index,a,b,duration})=>{
+    const reverse=arrivals[b]<arrivals[a];
+    return {index,reverse,duration,start:arrivals[reverse?b:a],end:reverse?a:b};
+  });
+  // Portrait and ultrawide screens stretch the paths. Preserve relative
+  // travel times while leaving room for the last cell's dendrites to fire.
+  const finish=Math.max(...pulses.map(p=>p.start+p.duration));
+  const rate=3.25/finish;
+  for(const pulse of pulses) {
+    pulse.start*=rate;
+    pulse.duration*=rate;
+  }
+  return {arrivals:arrivals.map(t=>t*rate),pulses};
+}

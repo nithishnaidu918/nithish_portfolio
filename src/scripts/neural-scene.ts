@@ -1,4 +1,4 @@
-import { makeNeuralGeometry, project, pathPoint, mixColor, BASE_CAMERA, ICE, GOLD,
+import { planFiringWave, makeNeuralGeometry, project, pathPoint, mixColor, BASE_CAMERA, ICE, GOLD,
   type Camera, type Cell, type Fiber, type RGB, type ScreenPoint } from "./neural-geometry";
 
 type ProjectedFiber={fiber:Fiber;points:ScreenPoint[];depth:number};
@@ -110,48 +110,70 @@ function drawBackground(ctx:CanvasRenderingContext2D,w:number,h:number,camera:Ca
   return {fibers,cells};
 }
 
-function drawSignals(ctx:CanvasRenderingContext2D,scene:ProjectedScene,time:number,reduced:boolean) {
-  const energy=new Float32Array(art.cells.length);
-  ctx.save();ctx.globalCompositeOperation="screen";ctx.lineJoin="round";ctx.lineCap="round";
-  for(const obj of scene.fibers) {
-    const {fiber,points}=obj;
-    if(!fiber.active)continue;
-    const axon=fiber.type==="axon";
-    const speed=axon?(fiber.source+fiber.target)%3===0?2:1:1;
-    const t=(time/4.8*speed+fiber.phase)%1;
-    const count=axon&&!reduced&&((fiber.source+fiber.target)%2===0)?2:1;
-    for(let pulse=0;pulse<count;pulse++) {
-      const progress=(t+pulse*.48)%1;
-      const position=pathPoint(points,progress);
-      const delta=axon?.19:.23;
-      const lens=axon?Math.max(2.3,Math.min(6.0,position.scale*.037)):Math.max(1.1,position.scale*.014);
-      const tint=axon?(fiber.color===GOLD?GOLD:mixColor(fiber.color,ICE,.34)):fiber.color;
-      // A clearly moving comet head and tapering, light-filled signal trail.
-      const steps=10;
-      for(let i=steps-1;i>=0;i--) {
-        const q0=Math.max(0,progress-delta*(i+1)/steps),q1=Math.max(0,progress-delta*i/steps);
-        if(q0===q1)continue;
-        const p0=pathPoint(points,q0),p1=pathPoint(points,q1);
-        const strength=(1-i/steps)**1.7;
-        trace(ctx,[p0,p1],tint,lens*2.8*strength,.21*strength);
-        trace(ctx,[p0,p1],mixColor(tint,ICE,.63),lens*.83*strength,.83*strength);
-      }
-      glow(ctx,position.x,position.y,lens*4.6,tint,axon?.90:.65);
-      glow(ctx,position.x,position.y,lens*1.35,[210,255,255],.95);
-      ctx.beginPath();ctx.arc(position.x,position.y,Math.max(.85,lens*.47),0,TAU);
-      ctx.fillStyle=rgba([237,255,255],.98);ctx.fill();
-      if(axon) {
+type Wave=ReturnType<typeof planFiringWave> & {started:number};
 
-        const arrival=smooth(Math.max(0,(progress-.83)/.17));
-        const departure=smooth(Math.max(0,1-progress/.12))*.62;
-        energy[fiber.target]=Math.max(energy[fiber.target],arrival);
-        energy[fiber.source]=Math.max(energy[fiber.source],departure);
+function comet(ctx:CanvasRenderingContext2D,points:ScreenPoint[],progress:number,reverse:boolean,
+  tint:RGB,size:number,tail:number,brightness:number) {
+  const at=(t:number)=>pathPoint(points,reverse?1-t:t);
+  const head=at(progress);
+  const core=mixColor(tint,ICE,.60);
+  // The tail persists briefly at the end of a fiber instead of wrapping
+  // back to the source when the next neuron fires.
+  for(let i=0;i<9;i++) {
+    const a=progress-tail*i/9,b=a-tail/9;
+    if(a<=0||b>=1)continue;
+    const segment=[at(a),at(b)], intensity=(1-i/9)**1.65;
+    trace(ctx,segment,tint,size*3*intensity,.28*intensity*brightness);
+    trace(ctx,segment,core,size*.84*intensity,.90*intensity*brightness);
+  }
+  if(progress>1)return;
+  glow(ctx,head.x,head.y,size*4.8,tint,.9*brightness);
+  glow(ctx,head.x,head.y,size*1.55,ICE,brightness);
+  ctx.beginPath();ctx.arc(head.x,head.y,Math.max(.8,size*.47),0,TAU);
+  ctx.fillStyle=rgba([237,255,255],brightness);ctx.fill();
+}
+
+function drawSignals(ctx:CanvasRenderingContext2D,scene:ProjectedScene,time:number,wave:Wave) {
+  const energy=new Float32Array(scene.cells.length);
+  const age=time-wave.started;
+  ctx.save();ctx.globalCompositeOperation="screen";ctx.lineJoin="round";ctx.lineCap="round";
+  for(const {cell} of scene.cells) {
+    const elapsed=age-wave.arrivals[cell.id];
+    if(elapsed>=0&&elapsed<.85)energy[cell.id]=smooth(1-elapsed/.85);
+  }
+  // A low-level flow persists between firing waves. Dendrites flare in
+  // sequence from their cell body towards the outer forks.
+  for(const {fiber,points} of scene.fibers) {
+    if(fiber.type==="dendrite") {
+      const elapsed=age-wave.arrivals[fiber.source];
+      const fork=fiber.width>.014?0:fiber.width>.008?1:2;
+      const progress=(elapsed-fork*.17)/.30;
+      if(progress>=0&&progress<1.3) {
+        const radius=Math.max(.9,points[0].scale*fiber.width);
+        trace(ctx,points,fiber.color,radius,.34*Math.sin(Math.PI*progress/1.3));
+        if(fiber.active||fork===0)comet(ctx,points,progress,false,fiber.color,radius,.30,.66);
       }
     }
+    if(!fiber.active)continue;
+    const t=(time/3.6+fiber.phase)%1;
+    const radius=pathPoint(points,t).scale;
+    const size=fiber.type==="axon"?Math.max(1.7,Math.min(4,radius*.024)):Math.max(.9,radius*.011);
+    comet(ctx,points,t,false,fiber.color,size,.13,.64);
+  }
+  for(const route of wave.pulses) {
+    const progress=(age-route.start)/route.duration;
+    if(progress<0||progress>1.28)continue;
+    const {points,fiber}=scene.fibers[route.index];
+    const head=pathPoint(points,route.reverse?1-progress:progress);
+    const size=Math.max(3.4,Math.min(10,head.scale*.053));
+    const tint=mixColor(fiber.color,GOLD,route.index%4===0?.88:.12);
+    comet(ctx,points,progress,route.reverse,tint,size,.28,1);
+    const arrival=Math.max(0,1-Math.abs(1-progress)*4);
+    energy[route.end]=Math.max(energy[route.end],smooth(arrival));
   }
   // Neurons brighten smoothly upon receiving a pulse, so firing is apparent.
   for(const {cell,point} of scene.cells) {
-    const power=energy[cell.id]*.64+.14*(.5+.5*Math.sin(time*1.35+cell.phase*TAU));
+    const power=energy[cell.id]*.94+.14*(.5+.5*Math.sin(time*1.35+cell.phase*TAU));
     const radius=point.scale*cell.radius;
     glow(ctx,point.x,point.y,radius*(1.8+power*.8),cell.color,power*.53);
     glow(ctx,point.x-radius*.15,point.y-radius*.12,radius*.74,ICE,power*.82);
@@ -173,6 +195,11 @@ export function mountNeuralScene(figure:HTMLElement) {
   const motion=window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const hover=window.matchMedia?.("(hover: hover) and (pointer: fine)");
   let w=0,h=0,dpr=1,frame=0,last=0,t=0,visible=true,failed=false,ready=false;
+  const origins=[0,5,10,9,3,1,8,7];
+  let wave:Wave,cycle=0;
+  function fire(origin:number,start:number) {
+    wave={...planFiringWave(art,origin),started:start};
+  }
   let scrollDepth=0, pointerPitch=0;
   let current:Camera={...BASE_CAMERA},target:Camera={...BASE_CAMERA};
   let projected:ProjectedScene|undefined,drawnCamera:Camera|undefined;
@@ -183,6 +210,7 @@ export function mountNeuralScene(figure:HTMLElement) {
     if(width!==w||height!==h||scale!==dpr) {
       w=width;h=height;dpr=scale;
       art=makeNeuralGeometry([w,h]);
+      fire(origins[cycle],t-.24);
       canvas!.width=backing.width=Math.round(w*dpr);
       canvas!.height=backing.height=Math.round(h*dpr);
       projected=undefined;drawnCamera=undefined;
@@ -199,7 +227,11 @@ export function mountNeuralScene(figure:HTMLElement) {
     ctx!.setTransform(dpr,0,0,dpr,0,0);
     ctx!.globalCompositeOperation="source-over";
     ctx!.drawImage(backing,0,0,w,h);
-    drawSignals(ctx!,projected,t,!!motion?.matches);
+    if(t-wave.started>=4.1) {
+      cycle=(cycle+1)%origins.length;
+      fire(origins[cycle],t);
+    }
+    drawSignals(ctx!,projected,t,wave);
     if(!ready) {
       ready=true;canvas!.hidden=false;fallback!.hidden=true;
       figure.dataset.renderer="canvas2d";
@@ -220,12 +252,25 @@ export function mountNeuralScene(figure:HTMLElement) {
     if(last && now-last<1000/45){schedule();return;}
     target.pitch=BASE_CAMERA.pitch+scrollDepth+pointerPitch;
     const dt=last?Math.min(.09,Math.max(0,(now-last)/1000)):0;
-    last=now;t=(t+dt*1.45)%4800;
+    last=now;t+=dt;
     const fraction=1-Math.exp(-dt*6);
     current.yaw+=(target.yaw-current.yaw)*fraction;
     current.pitch+=(target.pitch-current.pitch)*fraction;
     safeRender();schedule();
   }
+  // Listen through the page so controls and links keep native behavior.
+  window.addEventListener("click",event=>{
+    if(!projected||motion?.matches||event.detail===0||event.defaultPrevented)return;
+    if(event.target instanceof Element&&event.target.closest("a,button,input,select,textarea,summary,article,pre"))return;
+    const rect=stage.getBoundingClientRect();
+    const x=event.clientX-rect.left,y=event.clientY-rect.top;
+    let nearest=0,best=Infinity;
+    for(const {cell,point} of projected.cells) {
+      const distance=Math.hypot(point.x-x,point.y-y);
+      if(distance<best){best=distance;nearest=cell.id;}
+    }
+    fire(nearest,t);
+  },{passive:true});
   window.addEventListener("pointermove",event=>{
     if(motion?.matches||!hover?.matches)return;
     const b=stage!.getBoundingClientRect();
